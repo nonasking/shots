@@ -1,7 +1,8 @@
 ---
 layout: work
 title: "白花繚丹(백화요란)"
-permalink: /white-peonies/
+permalink: /baekhwayoran/
+redirect_from: /white-peonies/
 lang: ko
 date: 2026-12-16 01:08:08 +0900
 year: 2026

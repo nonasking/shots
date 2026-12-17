@@ -5,8 +5,8 @@
 # ///
 """sketches의 완성본(또는 사진 한 장)을 shots로 옮긴다.
 
-  ./add.py ~/dev/sketches/works/2026-12-16-破鏡 broken-mirror
-  ./add.py ~/Pictures/IMG_0001.HEIC morning --title 아침 --kind 사진
+  ./add.py ~/dev/sketches/works/2026-12-16-破鏡 pagyeong
+  ./add.py ~/Pictures/IMG_0001.HEIC achim --title 아침 --kind 사진
 
 폴더를 주면 폴더 이름에서 날짜를 떼고 남은 이름과 같은 이름의 이미지를 완성본으로 본다.
 영문 제목은 작품 폴더의 notes.md에 적힌 '- 영문 제목:'에서 가져온다.
@@ -127,7 +127,7 @@ def webp(im, quality, xmp):
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("src", type=Path, help="sketches 작품 폴더 또는 이미지 파일")
-p.add_argument("slug", help="주소가 되는 영문 이름")
+p.add_argument("slug", help="주소가 되는 이름. 영문 제목의 로마자에 맞추고, 로마자가 없으면 제목의 독음을 로마자로 쓴다")
 p.add_argument("--title")
 p.add_argument("--title-en", help="영문판 제목. 없으면 작품 폴더의 notes.md에 적힌 것을 쓴다")
 p.add_argument("--kind", choices=["그림", "사진"], default="그림")

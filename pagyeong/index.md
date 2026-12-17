@@ -1,7 +1,8 @@
 ---
 layout: work
 title: "破鏡"
-permalink: /broken-mirror/
+permalink: /pagyeong/
+redirect_from: /broken-mirror/
 lang: ko
 date: 2026-12-16 01:08:03 +0900
 year: 2026

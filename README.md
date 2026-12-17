@@ -7,8 +7,8 @@
 작업은 비공개 저장소 `sketches`에서 하고, 완성본만 여기로 옮긴다.
 
 ```
-./add.py ~/dev/sketches/works/2026-12-16-破鏡 broken-mirror
-./add.py ~/Pictures/IMG_0001.HEIC morning --title 아침 --kind 사진
+./add.py ~/dev/sketches/works/2026-12-16-破鏡 pagyeong
+./add.py ~/Pictures/IMG_0001.HEIC achim --title 아침 --kind 사진
 ```
 
 1. `add.py`가 `<slug>/` 폴더에 이미지와 `index.md`(한국어), `en.md`(영문)를 만든다. 작품 폴더를 주면 폴더 이름에서 날짜를 뗀 이름의 이미지(`破鏡.png`)를 완성본으로 본다.
@@ -25,7 +25,7 @@
 - 위치 정보 같은 원래 메타데이터는 지우고, 저작권자와 이용 안내 주소만 새로 써 넣는다. 원본 크기의 파일은 올리지 않는다.
 - `year`는 처음 공표한 해다. 저작권 표시(© 연도 nonasking)에 쓴다.
 - `en.md`에는 글만 있다. 날짜, 크기, 연도는 `index.md`에서 읽는다.
-- slug는 영문으로 쓴다. 제목은 `index.md`의 `title`에 둔다.
+- slug는 영문 제목의 로마자에 맞춘다(`白花繚丹(Baekhwayoran)`이면 `baekhwayoran`). 로마자가 없으면 제목의 독음을 로마자로 쓴다(`破鏡`이면 `pagyeong`). 제목은 `index.md`의 `title`에 둔다.
 
 ## 이용 안내
 
