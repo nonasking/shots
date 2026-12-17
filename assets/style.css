@@ -1,0 +1,135 @@
+/* 색과 글꼴은 essays와 같다 */
+:root {
+  --paper: #fbfaf6;
+  --ink: #211f1c;
+  --muted: #7c766c;
+  --accent: #94402f;
+  --rule: #e6e2d8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #171614;
+    --ink: #d9d5cc;
+    --muted: #8d877c;
+    --accent: #c97f66;
+    --rule: #2c2a26;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Source Serif 4", "Noto Serif KR", "Apple SD Gothic Neo", Georgia, serif;
+  font-size: 1.0625rem;
+  line-height: 1.72;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:lang(ko) body,
+body :lang(ko) { word-break: keep-all; }
+:lang(ko) body { line-height: 1.9; }
+
+main,
+footer {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+main { padding: 4.5rem 1.4rem 3rem; }
+
+h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 0 0 0.5rem;
+}
+
+h1 + p { margin-top: 0.2rem; }
+
+p { margin: 1.35em 0; }
+
+small { color: var(--muted); font-size: 0.87em; }
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+img { display: block; max-width: 100%; height: auto; }
+
+/* 목록 언어 선택. essays와 같다 */
+.langs > input { position: absolute; opacity: 0; pointer-events: none; }
+.lang-switch { display: flex; gap: 0.55rem; align-items: baseline; margin: 1.6rem 0 0.4rem; font-size: 0.95rem; color: var(--muted); }
+.lang-switch label { cursor: pointer; padding-bottom: 1px; border-bottom: 1px solid transparent; }
+.lang-switch label:hover { color: var(--ink); }
+.langs:has(#lang-ko:checked) label[for="lang-ko"],
+.langs:has(#lang-en:checked) label[for="lang-en"] { color: var(--accent); border-bottom-color: var(--accent); }
+.langs:has(#lang-ko:focus-visible) label[for="lang-ko"],
+.langs:has(#lang-en:focus-visible) label[for="lang-en"] { outline: 2px solid var(--accent); outline-offset: 3px; }
+body:has(#lang-ko:checked) .list-en,
+body:has(#lang-en:checked) .list-ko { display: none; }
+
+/* 목록: 그림을 자르지 않고 원래 비율대로, 한 줄의 높이를 맞춰 늘어놓는다 */
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery li {
+  flex: var(--ar) 1 calc(var(--ar) * 11rem);
+  max-width: min(100%, calc(var(--ar) * 16rem));
+  min-width: 0;
+}
+
+.gallery a { display: block; }
+.gallery img { width: 100%; }
+.gallery small { display: block; margin-top: 0.45rem; line-height: 1.55; }
+
+/* 작품: 본문 폭과 화면 높이 가운데 먼저 닿는 쪽에 맞춘다 */
+.work { margin: 2rem 0 2.2rem; }
+
+.work img,
+.work video {
+  display: block;
+  height: auto;
+  width: min(100%, calc(92vh * var(--ar)));
+  width: min(100%, calc(92svh * var(--ar)));
+}
+
+/* 움직이는 그림: 단추 없이 그림을 눌러 멈추고 다시 움직인다 */
+.moving video { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.moving video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.text { max-width: 45rem; }
+
+footer {
+  padding: 1.6rem 1.4rem 4rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+footer a { color: inherit; }
+
+@media (max-width: 480px) {
+  main { padding-top: 3rem; }
+  body { font-size: 1rem; }
+  h1 { font-size: 1.55rem; }
+  .gallery li { flex-basis: calc(var(--ar) * 8rem); }
+}

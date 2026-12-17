@@ -1,0 +1,44 @@
+---
+title: shots
+lang: en
+---
+{%- comment -%} 작품 폴더를 만들면 저절로 실린다. 날짜가 늦은 것이 위로 온다. 제목과 날짜는 작품 쪽에서만 보인다. note가 있는 작품은 그림 밑에 그 문장을 붙인다. {%- endcomment %}
+{%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | sort: "date" | reverse -%}
+{%- assign langs = "ko,en" | split: "," -%}
+<h1>shots</h1>
+<div class="langs">
+<input type="radio" name="lang" id="lang-ko" value="ko">
+<input type="radio" name="lang" id="lang-en" value="en" checked>
+<div class="lang-switch"><label for="lang-ko" lang="ko">한국어</label><span aria-hidden="true">·</span><label for="lang-en">English</label></div>
+</div>
+{%- for lang in langs %}
+<ul class="gallery list-{{ lang }}" lang="{{ lang }}">
+{%- for w in works %}
+  {%- assign p = w %}
+  {%- if lang == "en" %}
+    {%- assign en_url = w.url | append: "en/" %}
+    {%- assign p = site.pages | where: "url", en_url | first | default: w %}
+  {%- endif %}
+  <li style="--ar: {{ w.w | times: 1.0 | divided_by: w.h | round: 4 }}">
+    <a href="{{ p.url | relative_url }}">
+      <img src="{{ w.url | append: 'thumb.webp' | relative_url }}?v={{ w.v }}" width="{{ w.w }}" height="{{ w.h }}" alt="{{ p.title | escape }}: {{ p.alt | escape }}"{% if forloop.index > 12 %} loading="lazy"{% endif %}>
+    </a>
+    {%- if p.note and p.note != "" %}
+    <small>{{ p.note }}</small>
+    {%- endif %}
+  </li>
+{%- endfor %}
+</ul>
+{%- endfor %}
+<script>
+(function () {
+  // essays와 같은 이름으로 기억해서, 한쪽에서 고른 언어가 다른 쪽에도 이어진다.
+  var ko = document.getElementById('lang-ko'), en = document.getElementById('lang-en');
+  var pick = null;
+  try { pick = localStorage.getItem('essays-lang'); } catch (e) {}
+  (pick === 'ko' ? ko : en).checked = true;
+  [ko, en].forEach(function (el) {
+    el.addEventListener('change', function () { try { localStorage.setItem('essays-lang', el.value); } catch (e) {} });
+  });
+})();
+</script>

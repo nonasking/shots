@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}{% unless page.url == "/" %} · shots{% endunless %}</title>
+  <meta name="author" content="nonasking">
+  {%- assign desc = page.description | default: page.note | default: page.alt %}
+  {%- if desc %}
+  <meta name="description" content="{{ desc | escape }}">
+  <meta property="og:description" content="{{ desc | escape }}">
+  {%- endif %}
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <meta property="og:title" content="{{ page.title | escape }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  {%- comment -%} 배포할 때마다 주소가 바뀌어 예전 스타일이 보이지 않게 한다. 그림은 파일이 바뀔 때만 주소(v)가 바뀐다. {%- endcomment %}
+  {%- assign build = site.time | date: '%s' %}
+  {%- comment -%} 한국어판은 /<slug>/, 영문판은 /<slug>/en/ 이다. 짝이 있으면 검색엔진에 서로를 번역본으로 알린다. {%- endcomment %}
+  {%- assign parts = page.url | split: "/" %}
+  {%- if parts.size > 1 %}
+  {%- assign ko_url = "/" | append: parts[1] | append: "/" %}
+  {%- assign en_url = ko_url | append: "en/" %}
+  {%- assign w = site.pages | where: "url", ko_url | first %}
+  {%- assign en = site.pages | where: "url", en_url | first %}
+  {%- if w and en %}
+  <link rel="alternate" hreflang="ko" href="{{ ko_url | absolute_url }}">
+  <link rel="alternate" hreflang="en" href="{{ en_url | absolute_url }}">
+  {%- endif %}
+  {%- endif %}
+  {%- if page.lang == "en" %}{% assign rights = "/rights/en/" %}{% else %}{% assign rights = "/rights/" %}{% endif %}
+  {%- if w.w %}
+  <meta property="og:image" content="{{ ko_url | append: 'og.jpg' | absolute_url }}?v={{ w.v }}">
+  <meta property="og:image:alt" content="{{ page.alt | escape }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {%- comment -%} 구글 이미지 검색에 저작권자와 이용 안내를 알린다. {%- endcomment %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "ImageObject",
+    "name": {{ page.title | jsonify }},
+    "contentUrl": "{{ ko_url | append: 'image.webp' | absolute_url }}?v={{ w.v }}",
+    "creator": {"@type": "Person", "name": "nonasking", "url": "https://github.com/nonasking"},
+    "creditText": "nonasking",
+    "copyrightNotice": "© {{ w.year }} nonasking",
+    "license": "{{ rights | absolute_url }}",
+    "acquireLicensePage": "{{ rights | absolute_url }}"
+  }
+  </script>
+  {%- endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ build }}">
+</head>
+<body>
+  <main>
+{{ content }}
+  </main>
+  <footer>
+    <a href="{{ '/' | relative_url }}">shots</a> · <a href="https://nonasking.github.io/essays/">essays</a> · <a href="https://github.com/nonasking/shots">GitHub</a><br>
+    {%- capture copy %}© {% if w.year %}{{ w.year }} {% endif %}nonasking{% endcapture %}
+    {%- if page.lang == "ko" or page.url == "/" %}
+    <span class="list-ko" lang="ko">{{ copy }} · 링크는 환영합니다. 옮겨 싣거나 쓰려면 사전 허가가 필요합니다. <a href="{{ '/rights/' | relative_url }}">이용 안내</a></span>
+    {%- endif %}
+    {%- if page.lang == "en" %}
+    <span class="list-en" lang="en">{{ copy }} · Links are welcome; reposting or any other use requires permission. <a href="{{ '/rights/en/' | relative_url }}">Terms of use</a></span>
+    {%- endif %}
+  </footer>
+</body>
+</html>

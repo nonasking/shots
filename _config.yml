@@ -1,0 +1,16 @@
+title: shots
+url: "https://nonasking.github.io"
+baseurl: "/shots"
+timezone: Asia/Seoul
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      lang: ko
+exclude:
+  - README.md
+  - add.py
+plugins:
+  - jekyll-sitemap

@@ -1,0 +1,38 @@
+---
+layout: default
+---
+{%- comment -%} 영문판(en.md)에는 글만 있다. 날짜, 크기 같은 나머지는 한국어판(index.md)에서 읽는다. {%- endcomment -%}
+{%- assign parts = page.url | split: "/" -%}
+{%- assign base = "/" | append: parts[1] | append: "/" -%}
+{%- assign w = site.pages | where: "url", base | first -%}
+{%- assign en_url = base | append: "en/" -%}
+{%- assign en = site.pages | where: "url", en_url | first -%}
+{%- capture img %}{{ base | append: 'image.webp' | relative_url }}?v={{ w.v }}{% endcapture -%}
+<h1>{{ page.title }}</h1>
+<p><small><a href="https://github.com/nonasking">nonasking</a> · {{ w.date | date: "%Y-%m" }}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
+{% if page.made and page.made != "" %}<p><small><em>{{ page.made }}</em></small></p>
+{% endif %}
+{%- capture ar %}--ar: {{ w.w | times: 1.0 | divided_by: w.h | round: 4 }}{% endcapture %}
+{%- if w.video %}
+{%- comment -%} 움직이는 그림. 소리 없이 되풀이하고, 그림을 누르면 멈추고 다시 누르면 움직인다(키보드로는 스페이스나 엔터). 움직임을 줄이도록 설정한 사람에게는 멈춘 채로 보이고, 스크립트가 꺼져 있으면 브라우저의 재생 단추가 나온다. {%- endcomment %}
+<figure class="work moving">
+  <video src="{{ base | append: 'video.mp4' | relative_url }}?v={{ w.v }}" poster="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" aria-label="{{ page.alt | escape }}" tabindex="0" muted loop playsinline controls preload="auto"></video>
+</figure>
+<script>
+(function () {
+  var v = document.querySelector('.moving video');
+  function toggle() { if (v.paused) { v.play().catch(function () {}); } else { v.pause(); } }
+  v.controls = false; v.muted = true;
+  v.addEventListener('click', toggle);
+  v.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) toggle(); } });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle();
+})();
+</script>
+{%- else %}
+<figure class="work">
+  <a href="{{ img }}"><img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{{ page.alt | escape }}"></a>
+</figure>
+{%- endif %}
+<div class="text">
+{{ content }}
+</div>
