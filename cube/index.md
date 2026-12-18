@@ -1,6 +1,6 @@
 ---
 layout: work
-title: "입방체(立方體)"
+title: "立方體"
 permalink: /cube/
 redirect_from: /ipbangche/
 lang: ko
@@ -9,7 +9,7 @@ year: 2026
 kind: 그림
 w: 1800
 h: 1200
-v: "12b54285"
+v: "5ca24093"
 dark: true
 script: cube.js
 note: ""

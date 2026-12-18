@@ -23,7 +23,7 @@ layout: default
 </figure>
 <script src="{{ base | append: w.script | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 {%- elsif w.script %}
-{%- comment -%} 스크립트가 그리는 그림 가운데 단추 없이 손으로만 다루는 것(「입방체」). 틀은 다른 그림과 같고, 스크립트 이름(cube.js 면 cube)이 틀의 이름이 된다. 스크립트가 꺼져 있으면 정지 그림을 보인다. {%- endcomment %}
+{%- comment -%} 스크립트가 그리는 그림 가운데 단추 없이 손으로만 다루는 것(「立方體」). 틀은 다른 그림과 같고, 스크립트 이름(cube.js 면 cube)이 틀의 이름이 된다. 스크립트가 꺼져 있으면 정지 그림을 보인다. {%- endcomment %}
 <figure class="work drawn {{ w.script | split: '.' | first }}">
   <canvas role="img" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" aria-label="{{ page.alt | escape }}"></canvas>
   <noscript><style>.drawn canvas { display: none; }</style>{% if w.dark %}<picture><source srcset="{{ base | append: 'image-dark.webp' | relative_url }}?v={{ w.v }}" media="(prefers-color-scheme: dark)">{% endif %}<img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{{ page.alt | escape }}">{% if w.dark %}</picture>{% endif %}</noscript>
