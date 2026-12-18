@@ -1,6 +1,6 @@
 ---
 layout: work
-title: "입방체(Ipbangche, 立方體)"
+title: "立方體, a cube"
 permalink: /ipbangche/en/
 lang: en
 note: ""
