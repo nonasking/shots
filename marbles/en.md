@@ -5,5 +5,5 @@ permalink: /marbles/en/
 lang: en
 note: ""
 alt: "Six marbles colliding in a box"
-made: "This picture was made without a sketch, from my words, refined together with an AI."
+made: "This picture was made from my words, refined together with an AI."
 ---
