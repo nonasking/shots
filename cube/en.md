@@ -1,6 +1,6 @@
 ---
 layout: work
-title: "立方體, a cube"
+title: "立方體"
 permalink: /cube/en/
 redirect_from: /ipbangche/en/
 lang: en
