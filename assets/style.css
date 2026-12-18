@@ -116,6 +116,83 @@ body:has(#lang-en:checked) .list-ko { display: none; }
 .moving video { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .moving video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* 스크립트가 그리는 그림(「구슬치기」). essays의 글에 걸린 것과 같게: 폭은 그 글의 본문 폭(한국어판 42.2rem, 영문판 38.2rem), 2:1.
+   구슬 위에서 시작한 손가락만 구슬을 끌고, 나머지는 쪽을 넘긴다 */
+.work.marbles {
+  position: relative;
+  max-width: 38.2rem;
+  margin: 2.2rem 0 2.4rem;
+}
+
+html:lang(ko) .work.marbles { max-width: 42.2rem; }
+
+.work.marbles canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.work.marbles canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.work.marbles img { width: 100%; }
+
+.work.marbles figcaption {
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 멈춤/재생 단추: 그림 아래 가운데 */
+.marbles-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  padding: 0.32rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.marbles-toggle:hover { color: var(--ink); }
+
+/* 격자 단추(눈): 그림 오른쪽 위 구석. 감은 눈이면 격자가 꺼진 상태, 뜬 눈이면 켜진 상태 */
+.marbles-grid {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.32rem;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.marbles-grid:hover { color: var(--ink); }
+.marbles-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.marbles-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 .text { max-width: 45rem; }
 
 footer {
