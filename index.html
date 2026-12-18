@@ -2,7 +2,7 @@
 title: shots
 lang: en
 ---
-{%- comment -%} 작품 폴더를 만들면 저절로 실린다. 날짜가 늦은 것이 위로 온다. 제목과 날짜는 작품 쪽에서만 보인다. note가 있는 작품은 그림 밑에 그 문장을 붙인다. {%- endcomment %}
+{%- comment -%} 작품 폴더를 만들면 저절로 실린다. 날짜가 늦은 것이 위로 온다. 제목과 날짜는 작품 쪽에서만 보인다. dark가 있는 작품은 어두운 화면에서 어두운 그림을 보인다. note가 있는 작품은 그림 밑에 그 문장을 붙인다. {%- endcomment %}
 {%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | sort: "date" | reverse -%}
 {%- assign langs = "ko,en" | split: "," -%}
 <h1>shots</h1>
@@ -21,7 +21,9 @@ lang: en
   {%- endif %}
   <li style="--ar: {{ w.w | times: 1.0 | divided_by: w.h | round: 4 }}">
     <a href="{{ p.url | relative_url }}">
+      {% if w.dark %}<picture><source srcset="{{ w.url | append: 'thumb-dark.webp' | relative_url }}?v={{ w.v }}" media="(prefers-color-scheme: dark)">{% endif -%}
       <img src="{{ w.url | append: 'thumb.webp' | relative_url }}?v={{ w.v }}" width="{{ w.w }}" height="{{ w.h }}" alt="{{ p.title | escape }}: {{ p.alt | escape }}"{% if forloop.index > 12 %} loading="lazy"{% endif %}>
+      {%- if w.dark %}</picture>{% endif %}
     </a>
     {%- if p.note and p.note != "" %}
     <small>{{ p.note }}</small>

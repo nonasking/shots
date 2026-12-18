@@ -157,13 +157,23 @@ xmp = rights(title, year)
 (out / "thumb.webp").write_bytes(webp(fit(im, 800), 82, xmp))
 fit(im, 1200).save(out / "og.jpg", quality=85, optimize=True, xmp=xmp)
 video = movie(path, out / "video.mp4", title, year)
-v = hashlib.sha256((out / "image.webp").read_bytes() + video).hexdigest()[:8]
+# 완성본 옆에 이름 끝에 -dark가 붙은 그림(구슬치기-dark.png)이 있으면 어두운 화면용이다. 같은 크기로 한 벌 더 만든다.
+shade = next((f for f in path.parent.glob(f"*{path.suffix}") if nfc(f.stem) == nfc(path.stem) + "-dark"), None)
+dark = b""
+if shade:
+    dim = load(shade)
+    (out / "image-dark.webp").write_bytes(webp(fit(dim, 2400), 90, xmp))
+    (out / "thumb-dark.webp").write_bytes(webp(fit(dim, 800), 82, xmp))
+    dark = (out / "image-dark.webp").read_bytes()
+v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark).hexdigest()[:8]
 
 if text:
     for key, val in (("w", big.width), ("h", big.height), ("v", f'"{v}"')):
         text = re.sub(rf"^{key}: .*$", f"{key}: {val}", text, count=1, flags=re.M)
     if video and not re.search(r"^video:", text, re.M):
         text = re.sub(r"^(v: .*)$", r"\1\nvideo: true", text, count=1, flags=re.M)
+    if dark and not re.search(r"^dark:", text, re.M):
+        text = re.sub(r"^(v: .*)$", r"\1\ndark: true", text, count=1, flags=re.M)
     page.write_text(text)
     en = out / "en.md"
     if title_en is not None and en.exists():
@@ -184,7 +194,7 @@ kind: {a.kind}
 w: {big.width}
 h: {big.height}
 v: "{v}"
-{"video: true" + chr(10) if video else ""}note: ""
+{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}note: ""
 alt: ""
 made: {q(MADE if a.kind == "그림" else "")}
 ---
@@ -202,5 +212,5 @@ made: {q(MADE_EN if a.kind == "그림" else "")}
     print(f"만들었다: {a.slug}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)")
 if title_en is None:
     print("  영문 제목이 아직 없다. notes.md의 '- 영문 제목:'에 적고 다시 돌리면 들어간다.")
-for f in ("image.webp", "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()):
+for f in ("image.webp", "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()) + (("image-dark.webp", "thumb-dark.webp") if dark else ()):
     print(f"  {f} {(out / f).stat().st_size // 1024}KB")
