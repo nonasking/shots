@@ -1,9 +1,9 @@
-/* 색과 글꼴은 essays와 같다 */
+/* 글꼴과 바탕은 essays와 같다. 강조색만 다르다: essays는 주황, shots는 납빛(서늘한 탄환의 색) */
 :root {
   --paper: #fbfaf6;
   --ink: #211f1c;
   --muted: #7c766c;
-  --accent: #94402f;
+  --accent: #525b66;
   --rule: #e6e2d8;
 }
 
@@ -12,7 +12,7 @@
     --paper: #171614;
     --ink: #d9d5cc;
     --muted: #8d877c;
-    --accent: #c97f66;
+    --accent: #b3bcc7;
     --rule: #2c2a26;
   }
 }
