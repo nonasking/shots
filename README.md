@@ -27,7 +27,7 @@
 - 위치 정보 같은 원래 메타데이터는 지우고, 저작권자와 이용 안내 주소만 새로 써 넣는다. 원본 크기의 파일은 올리지 않는다.
 - `year`는 처음 공표한 해다. 저작권 표시(© 연도 nonasking)에 쓴다.
 - `en.md`에는 글만 있다. 날짜, 크기, 연도는 `index.md`에서 읽는다.
-- slug는 영문 제목의 로마자에 맞춘다(`白花繚丹(Baekhwayoran)`이면 `baekhwayoran`). 로마자가 없으면 제목의 독음을 로마자로 쓴다(`破鏡`이면 `pagyeong`). 제목은 `index.md`의 `title`에 둔다.
+- slug는 영문 제목의 로마자에 맞춘다(`白花繚丹(Baekhwayoran)`이면 `baekhwayoran`). 로마자가 없으면 제목의 독음을 로마자로 쓴다(`破鏡`이면 `pagyeong`). 영문 제목이 영어 낱말이면 그 낱말을 쓴다(`Marbles`면 `marbles`, `立方體, a cube`면 `cube`). 제목은 `index.md`의 `title`에 둔다.
 
 ## 이용 안내
 

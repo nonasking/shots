@@ -1,7 +1,8 @@
 ---
 layout: work
 title: "입방체(立方體)"
-permalink: /ipbangche/
+permalink: /cube/
+redirect_from: /ipbangche/
 lang: ko
 date: 2026-12-18 15:14:26 +0900
 year: 2026
