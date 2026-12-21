@@ -46,7 +46,8 @@ layout: default
 </script>
 {%- else %}
 <figure class="work">
-  <a href="{{ img }}"><img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{{ page.alt | escape }}"></a>
+  {%- comment -%} full이 있는 작품은 그림을 누르면 원본 크기 그림이 열린다. {%- endcomment %}
+  <a href="{% if w.full %}{{ base | append: 'full.webp' | relative_url }}?v={{ w.v }}{% else %}{{ img }}{% endif %}"><img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{{ page.alt | escape }}"></a>
 </figure>
 {%- endif %}
 <div class="text">

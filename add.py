@@ -132,6 +132,7 @@ p.add_argument("--title")
 p.add_argument("--title-en", help="영문판 제목. 없으면 작품 폴더의 notes.md에 적힌 것을 쓴다")
 p.add_argument("--kind", choices=["그림", "사진"], default="그림")
 p.add_argument("--date", help="YYYY-MM-DD. 없으면 폴더 이름의 날짜, 그것도 없으면 오늘")
+p.add_argument("--full", action="store_true", help="원본 크기 그림(full.webp)도 싣는다. 작품 쪽의 그림을 누르면 열린다. 한 번 주면 index.md에 적혀서 다음부터는 안 줘도 된다")
 a = p.parse_args()
 if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or a.slug in ("assets", "rights"):
     sys.exit("slug는 영문 소문자, 숫자, 붙임표만 쓴다. assets와 rights는 쓸 수 없다.")
@@ -165,7 +166,12 @@ if shade:
     (out / "image-dark.webp").write_bytes(webp(fit(dim, 2400), 90, xmp))
     (out / "thumb-dark.webp").write_bytes(webp(fit(dim, 800), 82, xmp))
     dark = (out / "image-dark.webp").read_bytes()
-v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark).hexdigest()[:8]
+# 가까이 봐야 보이는 것이 있는 작품은 원본 크기도 싣는다(--full, 또는 index.md의 full: true). 작품 쪽에는 여전히 image.webp가 걸리고, 누르면 이 그림이 열린다.
+full = b""
+if (a.full or re.search(r"^full: true$", text, re.M)) and max(im.size) > max(big.size):
+    (out / "full.webp").write_bytes(webp(im, 90, xmp))
+    full = (out / "full.webp").read_bytes()
+v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark + full).hexdigest()[:8]
 
 if text:
     for key, val in (("w", big.width), ("h", big.height), ("v", f'"{v}"')):
@@ -174,6 +180,8 @@ if text:
         text = re.sub(r"^(v: .*)$", r"\1\nvideo: true", text, count=1, flags=re.M)
     if dark and not re.search(r"^dark:", text, re.M):
         text = re.sub(r"^(v: .*)$", r"\1\ndark: true", text, count=1, flags=re.M)
+    if full and not re.search(r"^full:", text, re.M):
+        text = re.sub(r"^(v: .*)$", r"\1\nfull: true", text, count=1, flags=re.M)
     page.write_text(text)
     en = out / "en.md"
     if title_en is not None and en.exists():
@@ -194,7 +202,7 @@ kind: {a.kind}
 w: {big.width}
 h: {big.height}
 v: "{v}"
-{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}note: ""
+{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}{"full: true" + chr(10) if full else ""}note: ""
 alt: ""
 made: {q(MADE if a.kind == "그림" else "")}
 ---
