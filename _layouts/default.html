@@ -23,7 +23,10 @@
   {%- assign en_url = ko_url | append: "en/" %}
   {%- assign w = site.pages | where: "url", ko_url | first %}
   {%- assign en = site.pages | where: "url", en_url | first %}
-  {%- if w and en %}
+  {%- comment -%} 비공개 그림은 검색엔진에 싣지 않는다. 쪽에는 암호문뿐이라 그림도, 번역본 짝도 알리지 않는다. {%- endcomment %}
+  {%- if w.private %}
+  <meta name="robots" content="noindex">
+  {%- elsif w and en %}
   <link rel="alternate" hreflang="ko" href="{{ ko_url | absolute_url }}">
   <link rel="alternate" hreflang="en" href="{{ en_url | absolute_url }}">
   {%- endif %}

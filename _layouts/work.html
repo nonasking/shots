@@ -7,6 +7,25 @@ layout: default
 {%- assign w = site.pages | where: "url", base | first -%}
 {%- assign en_url = base | append: "en/" -%}
 {%- assign en = site.pages | where: "url", en_url | first -%}
+{%- if w.private %}
+{%- comment -%} 비공개 그림. 쪽에는 암호문만 있다. 암호를 넣으면 lock.js가 브라우저 안에서 풀어 제목, 날짜, 만든 방식, 그림, 글을 채운다. 잠그는 쪽은 add.py다. {%- endcomment %}
+{%- assign ko = false %}{% if page.lang == "ko" %}{% assign ko = true %}{% endif %}
+<div class="lock" data-base="{{ base | relative_url }}" data-salt="{{ w.salt }}" data-rounds="{{ w.rounds }}" data-v="{{ w.v }}" data-lang="{{ page.lang }}" data-wrong="{% if ko %}암호가 맞지 않습니다.{% else %}That password does not open it.{% endif %}" data-fail="{% if ko %}그림을 불러오지 못했습니다.{% else %}The picture could not be loaded.{% endif %}">
+<h1>{{ page.title }}</h1>
+<p><small><a href="https://github.com/nonasking">nonasking</a><span class="lock-when"></span>{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}<span class="lock-shut" hidden> · <button type="button">{% if ko %}잠그기{% else %}Lock{% endif %}</button></span></small></p>
+<p class="lock-made" hidden><small><em></em></small></p>
+<form hidden>
+  <p><label for="lock-key">{% if ko %}비공개 그림입니다. 암호를 넣으면 열립니다.{% else %}This picture is private. Enter the password to open it.{% endif %}</label></p>
+  <p><input id="lock-key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required> <button type="submit">{% if ko %}열기{% else %}Open{% endif %}</button></p>
+  <p><small><label><input type="checkbox"> {% if ko %}이 기기에서 기억하기{% else %}Remember on this device{% endif %}</label></small></p>
+  <p class="lock-msg" role="status"></p>
+</form>
+<noscript><p>{% if ko %}비공개 그림입니다. 스크립트를 켜야 암호를 넣고 열 수 있습니다.{% else %}This picture is private. It needs scripts turned on to take the password and open.{% endif %}</p></noscript>
+<figure class="work" hidden></figure>
+<div class="text"></div>
+</div>
+<script src="{{ '/assets/lock.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+{%- else %}
 {%- capture img %}{{ base | append: 'image.webp' | relative_url }}?v={{ w.v }}{% endcapture -%}
 <h1>{{ page.title }}</h1>
 <p><small><a href="https://github.com/nonasking">nonasking</a> · {{ w.date | date: "%Y-%m" }}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
@@ -53,3 +72,4 @@ layout: default
 <div class="text">
 {{ content }}
 </div>
+{%- endif %}

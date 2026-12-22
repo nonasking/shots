@@ -208,6 +208,45 @@ html:lang(ko) .work.marbles { max-width: 42.2rem; }
   user-select: none;
 }
 
+/* 비공개 그림: 암호를 넣는 자리. 열리고 나면 다른 작품과 같은 모양이다 */
+.lock form { max-width: 45rem; margin: 2rem 0 2.2rem; }
+.lock form p { margin: 0.7em 0; }
+.lock form.busy { opacity: 0.55; cursor: progress; }
+
+.lock input[type="password"],
+.lock form button {
+  font: inherit;
+  font-size: 0.95em;
+  line-height: 1.4;
+  padding: 0.38rem 0.7rem;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+}
+
+.lock input[type="password"] { width: min(100%, 16rem); }
+.lock form button { cursor: pointer; }
+.lock form button:hover { border-color: var(--ink); }
+.lock input[type="checkbox"] { accent-color: var(--accent); margin: 0 0.3em 0 0; vertical-align: -0.08em; }
+.lock label { cursor: pointer; }
+.lock input:focus-visible,
+.lock button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lock-msg { min-height: 1.72em; color: var(--muted); font-size: 0.92em; }
+
+/* 잠그기: 기억해 둔 암호를 지우고 다시 잠근다 */
+.lock-shut button {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
 .text { max-width: 45rem; }
 
 footer {

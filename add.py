@@ -1,22 +1,32 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow>=11", "pillow-heif"]
+# dependencies = ["pillow>=11", "pillow-heif", "cryptography", "markdown", "pyyaml"]
 # ///
 """sketches의 완성본(또는 사진 한 장)을 shots로 옮긴다.
 
   ./add.py ~/dev/sketches/works/2026-12-16-破鏡 pagyeong
   ./add.py ~/Pictures/IMG_0001.HEIC achim --title 아침 --kind 사진
+  ./add.py ~/dev/sketches/works/2026-12-17-포경 pogyeong --private   비공개로 올린다
+  ./add.py pogyeong --public                                         이미 올린 작품을 공개로 되돌린다
+  ./add.py pogyeong                                                  비공개 작품의 글을 고친 뒤 다시 잠근다
 
 폴더를 주면 폴더 이름에서 날짜를 떼고 남은 이름과 같은 이름의 이미지를 완성본으로 본다.
 영문 제목은 작품 폴더의 notes.md에 적힌 '- 영문 제목:'에서 가져온다.
 이미 있는 slug면 이미지와 크기, 영문 제목만 갈고, 글은 그대로 둔다.
+
+비공개 작품은 그림과 글을 암호(.password)로 잠가 암호문만 <slug>/ 에 둔다. 잠그지 않은 원래 파일은
+깃에 올라가지 않는 _private/<slug>/ 에 있고, 없으면 암호문에서 되살린다.
+notes.md에 '- 게시: 비공개'가 적혀 있거나 --private을 주면 비공개가 되고, 공개로 되돌리는 것은 --public뿐이다.
 """
 import argparse
+import base64
 import datetime
 import hashlib
+import hmac
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -24,11 +34,18 @@ import unicodedata
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import markdown
 import pillow_heif
+import yaml
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image, ImageCms, ImageOps
 
 pillow_heif.register_heif_opener()
 ROOT = Path(__file__).resolve().parent
+PRIV = ROOT / "_private"  # 비공개 작품의 잠그지 않은 파일. 깃에 올라가지 않는다
+KEYFILE = ROOT / ".password"  # 비공개 작품을 잠그는 암호 한 줄. 깃에 올라가지 않는다
+ROUNDS = 600_000  # 암호에서 열쇠를 뽑는 PBKDF2 반복 횟수
 RIGHTS = "https://nonasking.github.io/shots/rights/"
 MADE = "이 그림은 내 스케치를 재료로 AI와 함께 다듬어 만들었다."
 MADE_EN = "This picture was made from my sketch, refined together with an AI."
@@ -60,6 +77,13 @@ def english(src):
     if not m or not m[1].strip() or m[1].startswith("미정"):
         return None
     return "" if m[1].startswith("없음") else m[1].strip()
+
+
+def posting(src):
+    """sketches의 notes.md에 적힌 '- 게시:'. 비공개, 공개, 적히지 않았으면 None."""
+    notes = (src if src.is_dir() else src.parent) / "notes.md"
+    m = re.search(r"^- 게시:[ \t]*(비공개|공개)", nfc(notes.read_text()), re.M) if notes.exists() else None
+    return m[1] if m else None
 
 
 def load(path):
@@ -125,73 +149,218 @@ def webp(im, quality, xmp):
     return min(out, key=len)
 
 
+def password():
+    pw = nfc(os.environ.get("SHOTS_PASSWORD") or (KEYFILE.read_text() if KEYFILE.exists() else "")).strip()
+    if not pw:
+        sys.exit("비공개 그림을 잠글 암호가 없다. shots/.password 에 암호를 한 줄 적는다(깃에는 올라가지 않는다).\n"
+                 "암호문은 공개 저장소에 계속 남으므로 낱말 여러 개를 이은 긴 암호를 쓴다.")
+    return pw
+
+
+def derive(salt, rounds=ROUNDS):
+    return hashlib.pbkdf2_hmac("sha256", password().encode(), salt, rounds)
+
+
+def lock(key, name, data):
+    """AES-256-GCM. 앞 12바이트가 nonce다. nonce를 내용에서 뽑으므로 같은 파일은 같은 암호문이 되고, 글만 고쳐 다시 잠가도 그림의 암호문은 깃에서 바뀌지 않는다."""
+    nonce = hmac.new(hmac.new(key, b"nonce", "sha256").digest(), name.encode() + b"\0" + data, "sha256").digest()[:12]
+    return nonce + AESGCM(key).encrypt(nonce, data, name.encode())
+
+
+def unlock(key, name, blob):
+    try:
+        return AESGCM(key).decrypt(blob[:12], blob[12:], name.encode())
+    except InvalidTag:
+        sys.exit(f"암호가 잠글 때와 달라 풀지 못했다: {name}")
+
+
+def stub(slug):
+    """잠긴 작품이면 (salt, 반복 횟수), 아니면 None."""
+    f = ROOT / slug / "index.md"
+    text = f.read_text() if f.exists() else ""
+    if not re.search(r"^private: true$", text, re.M):
+        return None
+    return base64.b64decode(re.search(r'^salt: "(.+)"$', text, re.M)[1]), int(re.search(r"^rounds: (\d+)$", text, re.M)[1])
+
+
+def restore(slug):
+    """잠긴 작품의 원래 파일을 _private/<slug>/ 에 되살린다. 이미 있으면 그쪽이 작업본이므로 건드리지 않는다."""
+    prv = PRIV / slug
+    if (prv / "index.md").exists():
+        return
+    key = derive(*stub(slug))
+    files = {f.name[:-4]: unlock(key, f.name[:-4], f.read_bytes()) for f in sorted((ROOT / slug).glob("*.enc")) if f.name != "meta.enc"}
+    prv.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        (prv / name).write_bytes(data)
+    print(f"암호문에서 되살렸다: _private/{slug}/")
+
+
+def front(text):
+    m = re.match(r"---\n(.*?)\n---\n?(.*)", text, re.S)
+    return yaml.load(m[1], Loader=yaml.BaseLoader), m[2]
+
+
+def seal(slug):
+    """_private/<slug>/ 의 파일을 모두 잠가 <slug>/ 에 둔다. 작품 쪽이 읽을 것(제목, 설명, 글, 크기)은 meta.enc에 따로 담는다.
+    잠기지 않은 채 남는 것은 주소와, 잠긴 그림이 있다는 사실뿐이다."""
+    prv, pub = PRIV / slug, ROOT / slug
+    old = stub(slug)
+    if not old and (pub / "index.md").exists():
+        sys.exit(f"{slug}/ 에 잠기지 않은 작품이 있다.")
+    salt = old[0] if old else os.urandom(16)
+    key = derive(salt)
+    files = {f.name: f.read_bytes() for f in sorted(prv.iterdir()) if f.is_file() and not f.name.startswith(".")}
+    sides = {"ko": front(files["index.md"].decode())}
+    if "en.md" in files:
+        sides["en"] = front(files["en.md"].decode())
+    ko = sides["ko"][0]
+    meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7],
+            **{k: ko.get(k) == "true" for k in ("video", "dark", "full")}}
+    for lang, (fm, body) in sides.items():
+        meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "made": fm.get("made", ""),
+                      "html": markdown.markdown(body, extensions=["extra", "smarty"]) if body.strip() else ""}
+    out = {name + ".enc": lock(key, name, data) for name, data in files.items()}
+    out["meta.enc"] = lock(key, "meta", json.dumps(meta, ensure_ascii=False, sort_keys=True).encode())
+    v = hashlib.sha256(b"".join(out[n] for n in sorted(out))).hexdigest()[:8]
+    for lang, (fm, _) in sides.items():
+        en = lang == "en"
+        moved = fm.get("redirect_from")
+        out["en.md" if en else "index.md"] = f"""---
+layout: work
+title: "{"Private" if en else "비공개"}"
+permalink: /{slug}/{"en/" if en else ""}
+{"redirect_from: " + json.dumps(moved) + chr(10) if moved else ""}lang: {lang}
+private: true
+sitemap: false
+{"" if en else f'salt: "{base64.b64encode(salt).decode()}"{chr(10)}rounds: {ROUNDS}{chr(10)}v: "{v}"{chr(10)}'}---
+""".encode()
+    pub.mkdir(exist_ok=True)
+    for f in pub.iterdir():
+        if f.is_file() and f.name not in out:
+            f.unlink()
+    for name, data in out.items():
+        if not (pub / name).exists() or (pub / name).read_bytes() != data:
+            (pub / name).write_bytes(data)
+    return sum(len(data) for name, data in out.items() if name.endswith(".enc"))
+
+
+def arrange(slug, private, was):
+    """잠그지 않은 파일이 있을 폴더를 돌려준다. 공개면 <slug>/, 비공개면 _private/<slug>/. 공개 여부가 바뀌면 파일을 그쪽으로 옮긴다."""
+    pub, prv = ROOT / slug, PRIV / slug
+    if was:
+        restore(slug)
+    elif prv.exists() and (pub / "index.md").exists():
+        sys.exit(f"{slug}/ 는 공개 작품인데 _private/{slug}/ 도 있다. 어느 쪽이 맞는지 보고 하나를 치운다.")
+    if was == private:
+        return prv if private else pub
+    src, dst = (pub, prv) if private else (prv, pub)
+    if not private:
+        for f in pub.iterdir():
+            if f.is_file():
+                f.unlink()
+    if src.exists():
+        dst.mkdir(parents=True, exist_ok=True)
+        for f in src.iterdir():
+            if f.is_file() and f.name != ".DS_Store":
+                f.rename(dst / f.name)
+    if not private:
+        for f in prv.iterdir():
+            f.unlink()
+        prv.rmdir()
+    return dst
+
+
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument("src", type=Path, help="sketches 작품 폴더 또는 이미지 파일")
+p.add_argument("src", type=Path, nargs="?", help="sketches 작품 폴더 또는 이미지 파일. 이미 올린 작품의 공개 여부만 바꾸거나 비공개 작품을 다시 잠글 때는 주지 않는다")
 p.add_argument("slug", help="주소가 되는 이름. 영문 제목의 로마자에 맞추고, 로마자가 없으면 제목의 독음을 로마자로 쓴다")
 p.add_argument("--title")
 p.add_argument("--title-en", help="영문판 제목. 없으면 작품 폴더의 notes.md에 적힌 것을 쓴다")
 p.add_argument("--kind", choices=["그림", "사진"], default="그림")
 p.add_argument("--date", help="YYYY-MM-DD. 없으면 폴더 이름의 날짜, 그것도 없으면 오늘")
 p.add_argument("--full", action="store_true", help="원본 크기 그림(full.webp)도 싣는다. 작품 쪽의 그림을 누르면 열린다. 한 번 주면 index.md에 적혀서 다음부터는 안 줘도 된다")
+g = p.add_mutually_exclusive_group()
+g.add_argument("--private", action="store_true", help="비공개로 올린다. 암호를 넣어야 보이고 목록에는 나오지 않는다. notes.md에 '- 게시: 비공개'가 적혀 있으면 안 줘도 된다. 한 번 비공개가 되면 다음부터는 안 줘도 된다")
+g.add_argument("--public", action="store_true", help="비공개 작품을 공개로 되돌린다")
 a = p.parse_args()
 if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or a.slug in ("assets", "rights"):
     sys.exit("slug는 영문 소문자, 숫자, 붙임표만 쓴다. assets와 rights는 쓸 수 없다.")
 
-src = a.src.expanduser()
-path, title, day = pick(src)
-title_en = nfc(a.title_en) if a.title_en else english(src)
-im = load(path)
-out = ROOT / a.slug
-out.mkdir(exist_ok=True)
+# 움직이기 전에 틀릴 수 있는 것부터 본다: 완성본, 공개 여부, 암호.
+src = a.src.expanduser() if a.src else None
+was = stub(a.slug) is not None
+there = (ROOT / a.slug / "index.md").exists()
+if not src and not there:
+    sys.exit(f"작품이 없다: {a.slug}/. 새로 올리려면 작품 폴더나 이미지 파일을 함께 준다.")
+if src:
+    path, title, day = pick(src)
+    title_en = nfc(a.title_en) if a.title_en else english(src)
+    im = load(path)
+said = posting(src) if src else None
+# 한쪽이라도 비공개라고 하면 비공개다. 공개로 되돌리는 것은 --public뿐이고, notes.md가 비공개라고 하는 동안에는 되돌리지 않는다.
+if a.public and said == "비공개":
+    sys.exit("notes.md에 '- 게시: 비공개'라고 적혀 있다. 공개로 되돌리려면 그 줄을 먼저 고친다.")
+private = not a.public and (a.private or said == "비공개" or was)
+if not src and private == was and not private:
+    sys.exit(f"{a.slug}는 공개 작품이다. 바꿀 것이 없다.")
+if private or was:
+    password()
+if private and not was and there and re.search(r"^script:", (ROOT / a.slug / "index.md").read_text(), re.M):
+    sys.exit("스크립트가 그리는 그림은 비공개로 돌릴 수 없다.")
+
+out = arrange(a.slug, private, was)
+where = f"_private/{a.slug}" if private else a.slug
 page = out / "index.md"
 text = page.read_text() if page.exists() else ""
-now = datetime.datetime.now()
-# 이미 게시한 작품이면 제목과 공표 연도는 index.md에 적힌 것을 따른다.
-m = re.search(r"^year: (\d{4})$", text, re.M)
-year = int(m[1]) if m else now.year
-m = re.search(r'^title: (".*")$', text, re.M)
-title = json.loads(m[1]) if m else nfc(a.title or title)
+if src:
+    out.mkdir(parents=True, exist_ok=True)
+    now = datetime.datetime.now()
+    # 이미 게시한 작품이면 제목과 공표 연도는 index.md에 적힌 것을 따른다.
+    m = re.search(r"^year: (\d{4})$", text, re.M)
+    year = int(m[1]) if m else now.year
+    m = re.search(r'^title: (".*")$', text, re.M)
+    title = json.loads(m[1]) if m else nfc(a.title or title)
 
-big = fit(im, 2400)
-xmp = rights(title, year)
-(out / "image.webp").write_bytes(webp(big, 90, xmp))
-(out / "thumb.webp").write_bytes(webp(fit(im, 800), 82, xmp))
-fit(im, 1200).save(out / "og.jpg", quality=85, optimize=True, xmp=xmp)
-video = movie(path, out / "video.mp4", title, year)
-# 완성본 옆에 이름 끝에 -dark가 붙은 그림(구슬치기-dark.png)이 있으면 어두운 화면용이다. 같은 크기로 한 벌 더 만든다.
-shade = next((f for f in path.parent.glob(f"*{path.suffix}") if nfc(f.stem) == nfc(path.stem) + "-dark"), None)
-dark = b""
-if shade:
-    dim = load(shade)
-    (out / "image-dark.webp").write_bytes(webp(fit(dim, 2400), 90, xmp))
-    (out / "thumb-dark.webp").write_bytes(webp(fit(dim, 800), 82, xmp))
-    dark = (out / "image-dark.webp").read_bytes()
-# 가까이 봐야 보이는 것이 있는 작품은 원본 크기도 싣는다(--full, 또는 index.md의 full: true). 작품 쪽에는 여전히 image.webp가 걸리고, 누르면 이 그림이 열린다.
-full = b""
-if (a.full or re.search(r"^full: true$", text, re.M)) and max(im.size) > max(big.size):
-    (out / "full.webp").write_bytes(webp(im, 90, xmp))
-    full = (out / "full.webp").read_bytes()
-v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark + full).hexdigest()[:8]
+    big = fit(im, 2400)
+    xmp = rights(title, year)
+    (out / "image.webp").write_bytes(webp(big, 90, xmp))
+    (out / "thumb.webp").write_bytes(webp(fit(im, 800), 82, xmp))
+    fit(im, 1200).save(out / "og.jpg", quality=85, optimize=True, xmp=xmp)
+    video = movie(path, out / "video.mp4", title, year)
+    # 완성본 옆에 이름 끝에 -dark가 붙은 그림(구슬치기-dark.png)이 있으면 어두운 화면용이다. 같은 크기로 한 벌 더 만든다.
+    shade = next((f for f in path.parent.glob(f"*{path.suffix}") if nfc(f.stem) == nfc(path.stem) + "-dark"), None)
+    dark = b""
+    if shade:
+        dim = load(shade)
+        (out / "image-dark.webp").write_bytes(webp(fit(dim, 2400), 90, xmp))
+        (out / "thumb-dark.webp").write_bytes(webp(fit(dim, 800), 82, xmp))
+        dark = (out / "image-dark.webp").read_bytes()
+    # 가까이 봐야 보이는 것이 있는 작품은 원본 크기도 싣는다(--full, 또는 index.md의 full: true). 작품 쪽에는 여전히 image.webp가 걸리고, 누르면 이 그림이 열린다.
+    full = b""
+    if (a.full or re.search(r"^full: true$", text, re.M)) and max(im.size) > max(big.size):
+        (out / "full.webp").write_bytes(webp(im, 90, xmp))
+        full = (out / "full.webp").read_bytes()
+    v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark + full).hexdigest()[:8]
 
-if text:
-    for key, val in (("w", big.width), ("h", big.height), ("v", f'"{v}"')):
-        text = re.sub(rf"^{key}: .*$", f"{key}: {val}", text, count=1, flags=re.M)
-    if video and not re.search(r"^video:", text, re.M):
-        text = re.sub(r"^(v: .*)$", r"\1\nvideo: true", text, count=1, flags=re.M)
-    if dark and not re.search(r"^dark:", text, re.M):
-        text = re.sub(r"^(v: .*)$", r"\1\ndark: true", text, count=1, flags=re.M)
-    if full and not re.search(r"^full:", text, re.M):
-        text = re.sub(r"^(v: .*)$", r"\1\nfull: true", text, count=1, flags=re.M)
-    page.write_text(text)
-    en = out / "en.md"
-    if title_en is not None and en.exists():
-        line = f"title: {json.dumps(title_en or title, ensure_ascii=False)}"
-        en.write_text(re.sub(r"^title: .*$", lambda _: line, en.read_text(), count=1, flags=re.M))
-    print(f"이미지를 갈았다: {a.slug}/")
-else:
-    day = a.date or day or f"{now:%Y-%m-%d}"
-    q = lambda s: json.dumps(s, ensure_ascii=False)
-    page.write_text(f"""---
+    if text:
+        for key, val in (("w", big.width), ("h", big.height), ("v", f'"{v}"')):
+            text = re.sub(rf"^{key}: .*$", f"{key}: {val}", text, count=1, flags=re.M)
+        if video and not re.search(r"^video:", text, re.M):
+            text = re.sub(r"^(v: .*)$", r"\1\nvideo: true", text, count=1, flags=re.M)
+        if dark and not re.search(r"^dark:", text, re.M):
+            text = re.sub(r"^(v: .*)$", r"\1\ndark: true", text, count=1, flags=re.M)
+        if full and not re.search(r"^full:", text, re.M):
+            text = re.sub(r"^(v: .*)$", r"\1\nfull: true", text, count=1, flags=re.M)
+        page.write_text(text)
+        en = out / "en.md"
+        if title_en is not None and en.exists():
+            line = f"title: {json.dumps(title_en or title, ensure_ascii=False)}"
+            en.write_text(re.sub(r"^title: .*$", lambda _: line, en.read_text(), count=1, flags=re.M))
+        print(f"이미지를 갈았다: {where}/")
+    else:
+        day = a.date or day or f"{now:%Y-%m-%d}"
+        q = lambda s: json.dumps(s, ensure_ascii=False)
+        page.write_text(f"""---
 layout: work
 title: {q(title)}
 permalink: /{a.slug}/
@@ -207,7 +376,7 @@ alt: ""
 made: {q(MADE if a.kind == "그림" else "")}
 ---
 """)
-    (out / "en.md").write_text(f"""---
+        (out / "en.md").write_text(f"""---
 layout: work
 title: {q(title_en or title)}
 permalink: /{a.slug}/en/
@@ -217,8 +386,18 @@ alt: ""
 made: {q(MADE_EN if a.kind == "그림" else "")}
 ---
 """)
-    print(f"만들었다: {a.slug}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)")
-if title_en is None:
-    print("  영문 제목이 아직 없다. notes.md의 '- 영문 제목:'에 적고 다시 돌리면 들어간다.")
-for f in ("image.webp", "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()) + (("image-dark.webp", "thumb-dark.webp") if dark else ()):
-    print(f"  {f} {(out / f).stat().st_size // 1024}KB")
+        print(f"만들었다: {where}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)")
+    if title_en is None:
+        print("  영문 제목이 아직 없다. notes.md의 '- 영문 제목:'에 적고 다시 돌리면 들어간다.")
+    for f in ("image.webp", "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()) + (("image-dark.webp", "thumb-dark.webp") if dark else ()):
+        print(f"  {f} {(out / f).stat().st_size // 1024}KB")
+
+if private:
+    size = seal(a.slug)
+    print(f"잠갔다: {a.slug}/ (암호문 {size // 1024}KB). 글은 _private/{a.slug}/ 에서 고치고, 고친 뒤에는 ./add.py {a.slug} 로 다시 잠근다.")
+    if not was and there:
+        print("  공개였던 작품을 비공개로 바꿨다. 이미 올라갔던 그림은 깃 기록에 남아 있다.")
+    if said == "공개":
+        print("  notes.md에는 '- 게시: 공개'라고 적혀 있지만 비공개로 올라가 있어 그대로 둔다. 공개로 되돌리려면 --public을 준다.")
+elif was:
+    print(f"공개로 되돌렸다: {a.slug}/. main에 올리면 누구나 본다.")
