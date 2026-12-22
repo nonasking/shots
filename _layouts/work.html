@@ -24,6 +24,7 @@ layout: default
 <figure class="work" hidden></figure>
 <div class="text"></div>
 </div>
+<script src="{{ '/assets/pages.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ '/assets/lock.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 {%- else %}
 {%- capture img %}{{ base | append: 'image.webp' | relative_url }}?v={{ w.v }}{% endcapture -%}
@@ -64,10 +65,17 @@ layout: default
 })();
 </script>
 {%- else %}
-<figure class="work">
+{%- comment -%} 여러 쪽으로 된 작품(pages)은 그림 아래의 단추로 넘겨 본다(pages.js). 스크립트가 꺼져 있으면 모든 쪽을 차례로 늘어놓는다. {%- endcomment %}
+<figure class="work"{% if w.pages %} data-pages="{{ w.pages }}" data-base="{{ base | append: 'image' | relative_url }}" data-v="{{ w.v }}" data-lang="{{ page.lang }}" data-alt="{{ page.alt | escape }}" data-alts="{{ page.alts | jsonify | escape }}"{% endif %}>
   {%- comment -%} full이 있는 작품은 그림을 누르면 원본 크기 그림이 열린다. {%- endcomment %}
-  <a href="{% if w.full %}{{ base | append: 'full.webp' | relative_url }}?v={{ w.v }}{% else %}{{ img }}{% endif %}"><img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{{ page.alt | escape }}"></a>
+  <a href="{% if w.full %}{{ base | append: 'full.webp' | relative_url }}?v={{ w.v }}{% else %}{{ img }}{% endif %}"><img src="{{ img }}" width="{{ w.w }}" height="{{ w.h }}" style="{{ ar }}" alt="{% if w.pages and page.alts[0] and page.alts[0] != '' %}{{ page.alts[0] | escape }}{% else %}{{ page.alt | escape }}{% endif %}"></a>
+  {%- if w.pages %}
+  <noscript>{% for i in (2..w.pages) %}{% assign k = i | minus: 1 %}<img src="{{ base | append: 'image-' | append: i | append: '.webp' | relative_url }}?v={{ w.v }}" style="{{ ar }}" alt="{% if page.alts[k] and page.alts[k] != '' %}{{ page.alts[k] | escape }}{% else %}{{ page.alt | escape }}{% endif %}" loading="lazy">{% endfor %}</noscript>
+  {%- endif %}
 </figure>
+{%- if w.pages %}
+<script src="{{ '/assets/pages.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+{%- endif %}
 {%- endif %}
 <div class="text">
 {{ content }}

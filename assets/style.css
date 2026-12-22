@@ -112,6 +112,42 @@ body:has(#lang-en:checked) .list-ko { display: none; }
   width: min(100%, calc(92svh * var(--ar)));
 }
 
+/* 여러 쪽으로 된 작품: 틀은 첫 쪽의 비율로 두고(넘겨도 글이 밀리지 않는다), 그림 아래 가운데에 앞뒤 단추와 쪽 번호 */
+.paged img { aspect-ratio: var(--ar); object-fit: contain; transition: opacity 0.15s; }
+.paged.turning img { opacity: 0.55; }
+.work noscript img { margin-top: 0.6rem; }
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: min(100%, calc(92vh * var(--ar)));
+  width: min(100%, calc(92svh * var(--ar)));
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.32rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pager button:hover { color: var(--ink); }
+.pager button:disabled { color: var(--muted); opacity: 0.35; cursor: default; }
+.pager button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* 움직이는 그림: 단추 없이 그림을 눌러 멈추고 다시 움직인다 */
 .moving video { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .moving video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

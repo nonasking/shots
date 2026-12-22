@@ -88,6 +88,10 @@
           });
         }
         fig.appendChild(a);
+        // 여러 쪽으로 된 작품은 넘길 때마다 그 쪽의 그림을 풀어서 보인다(pages.js).
+        if (meta.pages > 1 && window.shotsPages) {
+          window.shotsPages(fig, meta.pages, function (i) { return i === 1 ? Promise.resolve(u[0]) : url(key, 'image-' + i + '.webp', 'image/webp'); }, t.alts, t.alt, d.lang === 'ko');
+        }
       }
       fig.hidden = false;
       box.querySelector('.text').innerHTML = t.html;

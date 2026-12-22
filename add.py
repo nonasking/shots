@@ -12,6 +12,7 @@
   ./add.py pogyeong                                                  비공개 작품의 글을 고친 뒤 다시 잠근다
 
 폴더를 주면 폴더 이름에서 날짜를 떼고 남은 이름과 같은 이름의 이미지를 완성본으로 본다.
+그 이름의 이미지가 없고 '이름-1.png', '이름-2.png'처럼 번호가 붙은 이미지가 있으면 여러 쪽으로 된 작품이다(작품 쪽에서 넘겨 본다).
 영문 제목은 작품 폴더의 notes.md에 적힌 '- 영문 제목:'에서 가져온다.
 이미 있는 slug면 이미지와 크기, 영문 제목만 갈고, 글은 그대로 둔다.
 
@@ -57,17 +58,27 @@ def nfc(s):
 
 
 def pick(src):
-    """(이미지 파일, 제목, 날짜)"""
+    """(이미지 파일들, 제목, 날짜). 이미지가 둘 이상이면 여러 쪽으로 된 작품이고, 첫 장이 목록과 링크 미리보기에 나온다."""
     folder = src if src.is_dir() else src.parent
     m = re.match(r"(\d{4}-\d{2}-\d{2})-(.+)", nfc(folder.name))
     day = m[1] if m else None
     if not src.is_dir():
-        return src, nfc(src.stem), day
+        return [src], nfc(src.stem), day
     name = m[2] if m else nfc(src.name)
     found = [f for f in sorted(src.iterdir()) if f.suffix.lower() in EXTS and nfc(f.stem) == name]
-    if not found:
-        sys.exit(f"완성본이 없다: {src} 안에 '{name}.png' 같은 파일이 있어야 한다. 이미지 파일을 직접 줘도 된다.")
-    return found[0], name, day
+    if found:
+        return found[:1], name, day
+    # 여러 쪽: '이름-1.png', '이름-2.png', ... 1부터 빠짐없이 있어야 한다.
+    leaf = {}
+    for f in sorted(src.iterdir()):
+        m = re.fullmatch(re.escape(name) + r"-(\d+)", nfc(f.stem)) if f.suffix.lower() in EXTS else None
+        if m:
+            leaf.setdefault(int(m[1]), f)
+    if not leaf:
+        sys.exit(f"완성본이 없다: {src} 안에 '{name}.png' 같은 파일이 있어야 한다(여러 쪽이면 '{name}-1.png'부터). 이미지 파일을 직접 줘도 된다.")
+    if sorted(leaf) != list(range(1, len(leaf) + 1)):
+        sys.exit(f"쪽 번호가 1부터 이어지지 않는다: {sorted(leaf)}")
+    return [leaf[k] for k in sorted(leaf)], name, day
 
 
 def english(src):
@@ -215,10 +226,10 @@ def seal(slug):
     if "en.md" in files:
         sides["en"] = front(files["en.md"].decode())
     ko = sides["ko"][0]
-    meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7],
+    meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7], "pages": int(ko.get("pages", 1)),
             **{k: ko.get(k) == "true" for k in ("video", "dark", "full")}}
     for lang, (fm, body) in sides.items():
-        meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "made": fm.get("made", ""),
+        meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "alts": fm.get("alts") or [], "made": fm.get("made", ""),
                       "html": markdown.markdown(body, extensions=["extra", "smarty"]) if body.strip() else ""}
     out = {name + ".enc": lock(key, name, data) for name, data in files.items()}
     out["meta.enc"] = lock(key, "meta", json.dumps(meta, ensure_ascii=False, sort_keys=True).encode())
@@ -293,9 +304,11 @@ there = (ROOT / a.slug / "index.md").exists()
 if not src and not there:
     sys.exit(f"작품이 없다: {a.slug}/. 새로 올리려면 작품 폴더나 이미지 파일을 함께 준다.")
 if src:
-    path, title, day = pick(src)
+    paths, title, day = pick(src)
+    path = paths[0]
     title_en = nfc(a.title_en) if a.title_en else english(src)
-    im = load(path)
+    ims = [load(f) for f in paths]
+    im = ims[0]
 said = posting(src) if src else None
 # 한쪽이라도 비공개라고 하면 비공개다. 공개로 되돌리는 것은 --public뿐이고, notes.md가 비공개라고 하는 동안에는 되돌리지 않는다.
 if a.public and said == "비공개":
@@ -326,9 +339,17 @@ if src:
     (out / "image.webp").write_bytes(webp(big, 90, xmp))
     (out / "thumb.webp").write_bytes(webp(fit(im, 800), 82, xmp))
     fit(im, 1200).save(out / "og.jpg", quality=85, optimize=True, xmp=xmp)
-    video = movie(path, out / "video.mp4", title, year)
+    # 여러 쪽으로 된 작품: 둘째 쪽부터 image-2.webp, image-3.webp, ... 목록과 링크 미리보기에는 첫 쪽이 나온다.
+    more = [f"image-{k}.webp" for k in range(2, len(ims) + 1)]
+    for name, leaf in zip(more, ims[1:]):
+        (out / name).write_bytes(webp(fit(leaf, 2400), 90, xmp))
+    for f in out.glob("image-*.webp"):
+        if re.fullmatch(r"image-\d+\.webp", f.name) and f.name not in more:
+            f.unlink()
+    video = movie(path, out / "video.mp4", title, year) if not more else b""
     # 완성본 옆에 이름 끝에 -dark가 붙은 그림(구슬치기-dark.png)이 있으면 어두운 화면용이다. 같은 크기로 한 벌 더 만든다.
-    shade = next((f for f in path.parent.glob(f"*{path.suffix}") if nfc(f.stem) == nfc(path.stem) + "-dark"), None)
+    # 여러 쪽으로 된 작품에는 어두운 화면용 그림, 원본 크기 그림, 움직이는 그림이 없다.
+    shade = None if more else next((f for f in path.parent.glob(f"*{path.suffix}") if nfc(f.stem) == nfc(path.stem) + "-dark"), None)
     dark = b""
     if shade:
         dim = load(shade)
@@ -337,14 +358,18 @@ if src:
         dark = (out / "image-dark.webp").read_bytes()
     # 가까이 봐야 보이는 것이 있는 작품은 원본 크기도 싣는다(--full, 또는 index.md의 full: true). 작품 쪽에는 여전히 image.webp가 걸리고, 누르면 이 그림이 열린다.
     full = b""
-    if (a.full or re.search(r"^full: true$", text, re.M)) and max(im.size) > max(big.size):
+    if not more and (a.full or re.search(r"^full: true$", text, re.M)) and max(im.size) > max(big.size):
         (out / "full.webp").write_bytes(webp(im, 90, xmp))
         full = (out / "full.webp").read_bytes()
-    v = hashlib.sha256((out / "image.webp").read_bytes() + video + dark + full).hexdigest()[:8]
+    v = hashlib.sha256((out / "image.webp").read_bytes() + b"".join((out / f).read_bytes() for f in more) + video + dark + full).hexdigest()[:8]
+    pages = f"pages: {len(ims)}" if more else ""
 
     if text:
         for key, val in (("w", big.width), ("h", big.height), ("v", f'"{v}"')):
             text = re.sub(rf"^{key}: .*$", f"{key}: {val}", text, count=1, flags=re.M)
+        text = re.sub(r"^pages: .*\n", "", text, flags=re.M)
+        if pages:
+            text = re.sub(r"^(v: .*)$", rf"\1\n{pages}", text, count=1, flags=re.M)
         if video and not re.search(r"^video:", text, re.M):
             text = re.sub(r"^(v: .*)$", r"\1\nvideo: true", text, count=1, flags=re.M)
         if dark and not re.search(r"^dark:", text, re.M):
@@ -371,9 +396,9 @@ kind: {a.kind}
 w: {big.width}
 h: {big.height}
 v: "{v}"
-{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}{"full: true" + chr(10) if full else ""}note: ""
+{pages + chr(10) if pages else ""}{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}{"full: true" + chr(10) if full else ""}note: ""
 alt: ""
-made: {q(MADE if a.kind == "그림" else "")}
+{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE if a.kind == "그림" else "")}
 ---
 """)
         (out / "en.md").write_text(f"""---
@@ -383,13 +408,13 @@ permalink: /{a.slug}/en/
 lang: en
 note: ""
 alt: ""
-made: {q(MADE_EN if a.kind == "그림" else "")}
+{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE_EN if a.kind == "그림" else "")}
 ---
 """)
-        print(f"만들었다: {where}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)")
+        print(f"만들었다: {where}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)" + (" 쪽마다의 설명은 alts에 차례로 적는다." if pages else ""))
     if title_en is None:
         print("  영문 제목이 아직 없다. notes.md의 '- 영문 제목:'에 적고 다시 돌리면 들어간다.")
-    for f in ("image.webp", "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()) + (("image-dark.webp", "thumb-dark.webp") if dark else ()):
+    for f in ("image.webp", *more, "thumb.webp", "og.jpg") + (("video.mp4",) if video else ()) + (("image-dark.webp", "thumb-dark.webp") if dark else ()):
         print(f"  {f} {(out / f).stat().st_size // 1024}KB")
 
 if private:
