@@ -3,14 +3,14 @@ title: shots
 lang: en
 ---
 {%- comment -%} 작품 폴더를 만들면 저절로 실린다. 날짜가 늦은 것이 위로 온다. 제목과 날짜는 작품 쪽에서만 보인다. dark가 있는 작품은 어두운 화면에서 어두운 그림을 보인다. note가 있는 작품은 그림 밑에 그 문장을 붙인다. {%- endcomment %}
-{%- comment -%} 비공개 그림(private)은 목록에 나오지 않는다. 언어 선택 줄 오른쪽 끝의 「습작」으로 들어가 암호를 넣어야 보인다. {%- endcomment %}
+{%- comment -%} 비공개 그림(private)은 목록에 나오지 않는다. 「습작」으로 들어가 암호를 넣어야 보이는데, 그리로 가는 길은 보이지 않는다. 맨 아래 그림의 아래 여백(.blank)을 세 번 연속 두드리면 열린다. {%- endcomment %}
 {%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | where_exp: "p", "p.private != true" | sort: "date" | reverse -%}
 {%- assign langs = "ko,en" | split: "," -%}
 <h1>shots</h1>
 <div class="langs">
 <input type="radio" name="lang" id="lang-ko" value="ko">
 <input type="radio" name="lang" id="lang-en" value="en" checked>
-<div class="lang-switch"><label for="lang-ko" lang="ko">한국어</label><span aria-hidden="true">·</span><label for="lang-en">English</label><a class="blanks list-ko" lang="ko" href="{{ '/blanks/' | relative_url }}">습작</a><a class="blanks list-en" href="{{ '/blanks/en/' | relative_url }}">Blanks</a></div>
+<div class="lang-switch"><label for="lang-ko" lang="ko">한국어</label><span aria-hidden="true">·</span><label for="lang-en">English</label></div>
 </div>
 {%- for lang in langs %}
 <ul class="gallery list-{{ lang }}" lang="{{ lang }}">
@@ -33,7 +33,17 @@ lang: en
 {%- endfor %}
 </ul>
 {%- endfor %}
+<div class="blank" data-ko="{{ '/blanks/' | relative_url }}" data-en="{{ '/blanks/en/' | relative_url }}"></div>
 <script>
+(function () {
+  // 습작으로 가는 길: 맨 아래 그림의 아래 여백을 세 번 연속 두드린다. 두드림 사이가 0.5초를 넘으면 처음부터 다시 센다. 고른 언어의 쪽으로 간다.
+  var blank = document.querySelector('.blank'), taps = 0, last = 0;
+  blank.addEventListener('click', function (e) {
+    taps = e.timeStamp - last < 500 ? taps + 1 : 1;
+    last = e.timeStamp;
+    if (taps === 3) location.href = document.getElementById('lang-ko').checked ? blank.dataset.ko : blank.dataset.en;
+  });
+})();
 (function () {
   // essays와 같은 이름으로 기억해서, 한쪽에서 고른 언어가 다른 쪽에도 이어진다.
   var ko = document.getElementById('lang-ko'), en = document.getElementById('lang-en');

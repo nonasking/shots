@@ -244,9 +244,16 @@ html:lang(ko) .work.marbles { max-width: 42.2rem; }
   user-select: none;
 }
 
-/* 습작(비공개 그림을 모아 보는 곳)으로 가는 길: 첫 화면의 언어 선택 줄 오른쪽 끝 */
-.lang-switch .blanks { margin-left: auto; color: inherit; }
-.lang-switch .blanks:hover { color: var(--ink); }
+/* 습작(비공개 그림을 모아 보는 곳)으로 가는 길: 첫 화면 맨 아래 그림의 아래 여백. 세 번 연속 두드리면 열린다.
+   보이는 것은 없고, 원래 있던 여백(main의 아래 안쪽 여백)을 그대로 덮는다. 두 번 두드려도 화면이 커지지 않게 한다 */
+.blank {
+  height: 3rem;
+  margin-bottom: -3rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
 
 /* 비공개 그림: 암호를 넣는 자리. 열리고 나면 다른 작품과 같은 모양이다 */
 .lock form { max-width: 45rem; margin: 2rem 0 2.2rem; }

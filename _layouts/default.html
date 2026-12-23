@@ -61,8 +61,7 @@
 {{ content }}
   </main>
   <footer>
-    {%- comment -%} 습작은 비공개 그림을 모아 보는 곳이다. 암호를 넣어야 열린다. {%- endcomment %}
-    <a href="{{ '/' | relative_url }}">shots</a> · {% if page.lang == "ko" or page.url == "/" %}<a class="list-ko" lang="ko" href="{{ '/blanks/' | relative_url }}">습작</a>{% endif %}{% if page.lang == "en" %}<a class="list-en" href="{{ '/blanks/en/' | relative_url }}">Blanks</a>{% endif %} · <a href="https://nonasking.github.io/essays/">essays</a> · <a href="https://github.com/nonasking/shots">GitHub</a><br>
+    <a href="{{ '/' | relative_url }}">shots</a> · <a href="https://nonasking.github.io/essays/">essays</a> · <a href="https://github.com/nonasking/shots">GitHub</a><br>
     {%- capture copy %}© {% if w.year %}{{ w.year }} {% endif %}nonasking{% endcapture %}
     {%- if page.lang == "ko" or page.url == "/" %}
     <span class="list-ko" lang="ko">{{ copy }} · 링크는 환영합니다. 옮겨 싣거나 쓰려면 사전 허가가 필요합니다. <a href="{{ '/rights/' | relative_url }}">이용 안내</a></span>
