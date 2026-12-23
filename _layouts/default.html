@@ -23,8 +23,8 @@
   {%- assign en_url = ko_url | append: "en/" %}
   {%- assign w = site.pages | where: "url", ko_url | first %}
   {%- assign en = site.pages | where: "url", en_url | first %}
-  {%- comment -%} 비공개 그림은 검색엔진에 싣지 않는다. 쪽에는 암호문뿐이라 그림도, 번역본 짝도 알리지 않는다. {%- endcomment %}
-  {%- if w.private %}
+  {%- comment -%} 비공개 그림과 그것을 모아 보는 「습작」(noindex)은 검색엔진에 싣지 않는다. 쪽에는 암호문뿐이라 그림도, 번역본 짝도 알리지 않는다. {%- endcomment %}
+  {%- if w.private or w.noindex %}
   <meta name="robots" content="noindex">
   {%- elsif w and en %}
   <link rel="alternate" hreflang="ko" href="{{ ko_url | absolute_url }}">
@@ -61,7 +61,8 @@
 {{ content }}
   </main>
   <footer>
-    <a href="{{ '/' | relative_url }}">shots</a> · <a href="https://nonasking.github.io/essays/">essays</a> · <a href="https://github.com/nonasking/shots">GitHub</a><br>
+    {%- comment -%} 습작은 비공개 그림을 모아 보는 곳이다. 암호를 넣어야 열린다. {%- endcomment %}
+    <a href="{{ '/' | relative_url }}">shots</a> · {% if page.lang == "ko" or page.url == "/" %}<a class="list-ko" lang="ko" href="{{ '/blanks/' | relative_url }}">습작</a>{% endif %}{% if page.lang == "en" %}<a class="list-en" href="{{ '/blanks/en/' | relative_url }}">Blanks</a>{% endif %} · <a href="https://nonasking.github.io/essays/">essays</a> · <a href="https://github.com/nonasking/shots">GitHub</a><br>
     {%- capture copy %}© {% if w.year %}{{ w.year }} {% endif %}nonasking{% endcapture %}
     {%- if page.lang == "ko" or page.url == "/" %}
     <span class="list-ko" lang="ko">{{ copy }} · 링크는 환영합니다. 옮겨 싣거나 쓰려면 사전 허가가 필요합니다. <a href="{{ '/rights/' | relative_url }}">이용 안내</a></span>

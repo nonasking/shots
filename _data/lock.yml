@@ -1,0 +1,4 @@
+# add.py가 만든다. 손으로 고치지 않는다. 암호를 바꾸면 ./add.py --rekey
+salt: "HOBUGOOvprDRTkaUOZI7NA=="
+rounds: 600000
+check: "5hep4koThdkC94D8AYCfdr7TdZOoKglz0B5hSSUc+fne"

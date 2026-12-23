@@ -1,0 +1,8 @@
+{%- comment -%} 암호를 넣는 자리. 비공개 그림의 작품 쪽과 「습작」 목록이 함께 쓴다. label은 암호 칸 위의 문장, off는 스크립트가 꺼진 화면에 보일 문장이다. 푸는 쪽은 lock.js다. {%- endcomment -%}
+<form hidden>
+  <p><label for="lock-key">{{ include.label }}</label></p>
+  <p><input id="lock-key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required> <button type="submit">{% if page.lang == "ko" %}열기{% else %}Open{% endif %}</button></p>
+  <p><small><label><input type="checkbox"> {% if page.lang == "ko" %}이 기기에서 기억하기{% else %}Remember on this device{% endif %}</label></small></p>
+  <p class="lock-msg" role="status"></p>
+</form>
+<noscript><p>{{ include.off }}</p></noscript>

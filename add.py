@@ -10,19 +10,21 @@
   ./add.py ~/dev/sketches/works/2026-12-17-포경 pogyeong --private   비공개로 올린다
   ./add.py pogyeong --public                                         이미 올린 작품을 공개로 되돌린다
   ./add.py pogyeong                                                  비공개 작품의 글을 고친 뒤 다시 잠근다
+  ./add.py --rekey                                                   암호를 바꾼 뒤 비공개 작품을 모두 다시 잠근다
 
 폴더를 주면 폴더 이름에서 날짜를 떼고 남은 이름과 같은 이름의 이미지를 완성본으로 본다.
 그 이름의 이미지가 없고 '이름-1.png', '이름-2.png'처럼 번호가 붙은 이미지가 있으면 여러 쪽으로 된 작품이다(작품 쪽에서 넘겨 본다).
 영문 제목은 작품 폴더의 notes.md에 적힌 '- 영문 제목:'에서 가져온다.
 이미 있는 slug면 이미지와 크기, 영문 제목만 갈고, 글은 그대로 둔다.
 
-비공개 작품은 그림과 글을 암호(.password)로 잠가 암호문만 <slug>/ 에 둔다. 잠그지 않은 원래 파일은
+비공개 작품은 그림과 글을 암호(.password)로 잠가 암호문만 <slug>/ 에 둔다. 사이트의 「습작」(/blanks/)에서 암호를 넣으면 모아 보인다. 잠그지 않은 원래 파일은
 깃에 올라가지 않는 _private/<slug>/ 에 있고, 없으면 암호문에서 되살린다.
 notes.md에 '- 게시: 비공개'가 적혀 있거나 --private을 주면 비공개가 되고, 공개로 되돌리는 것은 --public뿐이다.
 """
 import argparse
 import base64
 import datetime
+import functools
 import hashlib
 import hmac
 import io
@@ -46,6 +48,8 @@ pillow_heif.register_heif_opener()
 ROOT = Path(__file__).resolve().parent
 PRIV = ROOT / "_private"  # 비공개 작품의 잠그지 않은 파일. 깃에 올라가지 않는다
 KEYFILE = ROOT / ".password"  # 비공개 작품을 잠그는 암호 한 줄. 깃에 올라가지 않는다
+LOCK = ROOT / "_data" / "lock.yml"  # 암호에서 열쇠를 뽑는 데 쓰는 소금과 반복 횟수, 암호가 맞는지 보는 확인값. 비밀이 아니고, 사이트가 읽는다
+RESERVED = ("assets", "rights", "blanks")
 ROUNDS = 600_000  # 암호에서 열쇠를 뽑는 PBKDF2 반복 횟수
 RIGHTS = "https://nonasking.github.io/shots/rights/"
 MADE = "이 그림은 내 스케치를 재료로 AI와 함께 다듬어 만들었다."
@@ -168,8 +172,33 @@ def password():
     return pw
 
 
-def derive(salt, rounds=ROUNDS):
+def forge(salt, rounds=ROUNDS):
     return hashlib.pbkdf2_hmac("sha256", password().encode(), salt, rounds)
+
+
+@functools.lru_cache
+def master():
+    """사이트의 열쇠. 비공개 작품 전부가 이 열쇠 하나로 잠기므로, 「습작」에서 암호를 한 번 넣으면 모두 열린다.
+    소금과 반복 횟수, 암호가 맞는지 보는 확인값은 _data/lock.yml에 있고, 없으면 지금 암호로 만든다.
+    암호가 그때와 다르면 멈춘다. 그대로 잠그면 작품마다 열쇠가 달라져 한 번에 열리지 않는다."""
+    if LOCK.exists():
+        d = yaml.safe_load(LOCK.read_text())
+        key = forge(base64.b64decode(d["salt"]), d["rounds"])
+        blob = base64.b64decode(d["check"])
+        try:
+            AESGCM(key).decrypt(blob[:12], blob[12:], b"check")
+        except InvalidTag:
+            sys.exit("암호가 잠글 때와 다르다. 암호를 바꾼 것이면 ./add.py --rekey 로 비공개 작품을 모두 다시 잠근다.")
+        return key
+    salt = os.urandom(16)
+    key = forge(salt)
+    LOCK.parent.mkdir(exist_ok=True)
+    LOCK.write_text(f'''# add.py가 만든다. 손으로 고치지 않는다. 암호를 바꾸면 ./add.py --rekey
+salt: "{base64.b64encode(salt).decode()}"
+rounds: {ROUNDS}
+check: "{base64.b64encode(lock(key, "check", b"shots")).decode()}"
+''')
+    return key
 
 
 def lock(key, name, data):
@@ -185,13 +214,9 @@ def unlock(key, name, blob):
         sys.exit(f"암호가 잠글 때와 달라 풀지 못했다: {name}")
 
 
-def stub(slug):
-    """잠긴 작품이면 (salt, 반복 횟수), 아니면 None."""
+def sealed(slug):
     f = ROOT / slug / "index.md"
-    text = f.read_text() if f.exists() else ""
-    if not re.search(r"^private: true$", text, re.M):
-        return None
-    return base64.b64decode(re.search(r'^salt: "(.+)"$', text, re.M)[1]), int(re.search(r"^rounds: (\d+)$", text, re.M)[1])
+    return f.exists() and bool(re.search(r"^private: true$", f.read_text(), re.M))
 
 
 def restore(slug):
@@ -199,7 +224,10 @@ def restore(slug):
     prv = PRIV / slug
     if (prv / "index.md").exists():
         return
-    key = derive(*stub(slug))
+    # 작품마다 소금을 따로 두던 때에 잠근 것은 빈 쪽에 적힌 소금으로 푼다.
+    old = (ROOT / slug / "index.md").read_text()
+    m = re.search(r'^salt: "(.+)"$', old, re.M)
+    key = forge(base64.b64decode(m[1]), int(re.search(r"^rounds: (\d+)$", old, re.M)[1])) if m else master()
     files = {f.name[:-4]: unlock(key, f.name[:-4], f.read_bytes()) for f in sorted((ROOT / slug).glob("*.enc")) if f.name != "meta.enc"}
     prv.mkdir(parents=True, exist_ok=True)
     for name, data in files.items():
@@ -213,23 +241,21 @@ def front(text):
 
 
 def seal(slug):
-    """_private/<slug>/ 의 파일을 모두 잠가 <slug>/ 에 둔다. 작품 쪽이 읽을 것(제목, 설명, 글, 크기)은 meta.enc에 따로 담는다.
+    """_private/<slug>/ 의 파일을 모두 잠가 <slug>/ 에 둔다. 작품 쪽과 「습작」 목록이 읽을 것(제목, 설명, 글, 크기, 날짜)은 meta.enc에 따로 담는다.
     잠기지 않은 채 남는 것은 주소와, 잠긴 그림이 있다는 사실뿐이다."""
     prv, pub = PRIV / slug, ROOT / slug
-    old = stub(slug)
-    if not old and (pub / "index.md").exists():
+    if not sealed(slug) and (pub / "index.md").exists():
         sys.exit(f"{slug}/ 에 잠기지 않은 작품이 있다.")
-    salt = old[0] if old else os.urandom(16)
-    key = derive(salt)
+    key = master()
     files = {f.name: f.read_bytes() for f in sorted(prv.iterdir()) if f.is_file() and not f.name.startswith(".")}
     sides = {"ko": front(files["index.md"].decode())}
     if "en.md" in files:
         sides["en"] = front(files["en.md"].decode())
     ko = sides["ko"][0]
-    meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7], "pages": int(ko.get("pages", 1)),
+    meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7], "date": ko["date"], "pages": int(ko.get("pages", 1)),
             **{k: ko.get(k) == "true" for k in ("video", "dark", "full")}}
     for lang, (fm, body) in sides.items():
-        meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "alts": fm.get("alts") or [], "made": fm.get("made", ""),
+        meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "alts": fm.get("alts") or [], "made": fm.get("made", ""), "note": fm.get("note", ""),
                       "html": markdown.markdown(body, extensions=["extra", "smarty"]) if body.strip() else ""}
     out = {name + ".enc": lock(key, name, data) for name, data in files.items()}
     out["meta.enc"] = lock(key, "meta", json.dumps(meta, ensure_ascii=False, sort_keys=True).encode())
@@ -244,7 +270,7 @@ permalink: /{slug}/{"en/" if en else ""}
 {"redirect_from: " + json.dumps(moved) + chr(10) if moved else ""}lang: {lang}
 private: true
 sitemap: false
-{"" if en else f'salt: "{base64.b64encode(salt).decode()}"{chr(10)}rounds: {ROUNDS}{chr(10)}v: "{v}"{chr(10)}'}---
+{"" if en else f'v: "{v}"{chr(10)}'}---
 """.encode()
     pub.mkdir(exist_ok=True)
     for f in pub.iterdir():
@@ -283,8 +309,9 @@ def arrange(slug, private, was):
 
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument("src", type=Path, nargs="?", help="sketches 작품 폴더 또는 이미지 파일. 이미 올린 작품의 공개 여부만 바꾸거나 비공개 작품을 다시 잠글 때는 주지 않는다")
-p.add_argument("slug", help="주소가 되는 이름. 영문 제목의 로마자에 맞추고, 로마자가 없으면 제목의 독음을 로마자로 쓴다")
+p.add_argument("names", nargs="*", metavar="[src] slug", help="src는 sketches 작품 폴더 또는 이미지 파일. 이미 올린 작품의 공개 여부만 바꾸거나 비공개 작품을 다시 잠글 때는 주지 않는다. "
+               "slug는 주소가 되는 이름. 영문 제목의 로마자에 맞추고, 로마자가 없으면 제목의 독음을 로마자로 쓴다")
+p.add_argument("--rekey", action="store_true", help=".password의 암호를 바꾼 뒤에 준다. 비공개 작품을 모두 새 암호로 다시 잠근다. src와 slug는 주지 않는다")
 p.add_argument("--title")
 p.add_argument("--title-en", help="영문판 제목. 없으면 작품 폴더의 notes.md에 적힌 것을 쓴다")
 p.add_argument("--kind", choices=["그림", "사진"], default="그림")
@@ -294,12 +321,29 @@ g = p.add_mutually_exclusive_group()
 g.add_argument("--private", action="store_true", help="비공개로 올린다. 암호를 넣어야 보이고 목록에는 나오지 않는다. notes.md에 '- 게시: 비공개'가 적혀 있으면 안 줘도 된다. 한 번 비공개가 되면 다음부터는 안 줘도 된다")
 g.add_argument("--public", action="store_true", help="비공개 작품을 공개로 되돌린다")
 a = p.parse_args()
-if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or a.slug in ("assets", "rights"):
-    sys.exit("slug는 영문 소문자, 숫자, 붙임표만 쓴다. assets와 rights는 쓸 수 없다.")
+if a.rekey:
+    if a.names:
+        p.error("--rekey에는 src와 slug를 주지 않는다")
+    locked = sorted(f.parent.name for f in ROOT.glob("*/index.md") if sealed(f.parent.name))
+    lost = [s for s in locked if not (PRIV / s / "index.md").exists()]
+    if lost:
+        sys.exit(f"잠그지 않은 파일이 _private/ 에 없는 작품이 있다: {', '.join(lost)}\n.password에 옛 암호를 적고 ./add.py <slug> 로 하나씩 되살린 다음, 새 암호를 적고 다시 한다.")
+    password()
+    LOCK.unlink(missing_ok=True)
+    for s in locked:
+        seal(s)
+    master()
+    print(f"지금 암호로 다시 잠갔다: {', '.join(locked) or '비공개 작품은 아직 없다'}. 옛 암호문은 깃 기록에 남는다.")
+    sys.exit()
+if len(a.names) not in (1, 2):
+    p.error("slug를 준다. 새로 올리거나 이미지를 갈 때는 src도 함께 준다")
+a.slug, a.src = a.names[-1], Path(a.names[0]) if len(a.names) == 2 else None
+if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or a.slug in RESERVED:
+    sys.exit(f"slug는 영문 소문자, 숫자, 붙임표만 쓴다. {', '.join(RESERVED)}는 쓸 수 없다.")
 
 # 움직이기 전에 틀릴 수 있는 것부터 본다: 완성본, 공개 여부, 암호.
 src = a.src.expanduser() if a.src else None
-was = stub(a.slug) is not None
+was = sealed(a.slug)
 there = (ROOT / a.slug / "index.md").exists()
 if not src and not there:
     sys.exit(f"작품이 없다: {a.slug}/. 새로 올리려면 작품 폴더나 이미지 파일을 함께 준다.")
@@ -317,7 +361,7 @@ private = not a.public and (a.private or said == "비공개" or was)
 if not src and private == was and not private:
     sys.exit(f"{a.slug}는 공개 작품이다. 바꿀 것이 없다.")
 if private or was:
-    password()
+    master()
 if private and not was and there and re.search(r"^script:", (ROOT / a.slug / "index.md").read_text(), re.M):
     sys.exit("스크립트가 그리는 그림은 비공개로 돌릴 수 없다.")
 

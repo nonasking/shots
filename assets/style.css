@@ -244,6 +244,10 @@ html:lang(ko) .work.marbles { max-width: 42.2rem; }
   user-select: none;
 }
 
+/* 습작(비공개 그림을 모아 보는 곳)으로 가는 길: 첫 화면의 언어 선택 줄 오른쪽 끝 */
+.lang-switch .blanks { margin-left: auto; color: inherit; }
+.lang-switch .blanks:hover { color: var(--ink); }
+
 /* 비공개 그림: 암호를 넣는 자리. 열리고 나면 다른 작품과 같은 모양이다 */
 .lock form { max-width: 45rem; margin: 2rem 0 2.2rem; }
 .lock form p { margin: 0.7em 0; }
