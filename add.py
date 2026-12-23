@@ -254,6 +254,11 @@ def seal(slug):
     ko = sides["ko"][0]
     meta = {"w": int(ko["w"]), "h": int(ko["h"]), "when": ko["date"][:7], "date": ko["date"], "pages": int(ko.get("pages", 1)),
             **{k: ko.get(k) == "true" for k in ("video", "dark", "full")}}
+    # 스크립트가 그리는 그림: 스크립트도 다른 파일처럼 잠겨 올라가고, 작품 쪽은 이 이름으로 찾아 풀어서 돌린다.
+    if ko.get("script"):
+        if ko["script"] not in files:
+            sys.exit(f"index.md에 적힌 스크립트가 없다: _private/{slug}/{ko['script']}")
+        meta["script"] = ko["script"]
     for lang, (fm, body) in sides.items():
         meta[lang] = {"title": fm.get("title", ""), "alt": fm.get("alt", ""), "alts": fm.get("alts") or [], "made": fm.get("made", ""), "note": fm.get("note", ""),
                       "html": markdown.markdown(body, extensions=["extra", "smarty"]) if body.strip() else ""}
@@ -362,8 +367,8 @@ if not src and private == was and not private:
     sys.exit(f"{a.slug}는 공개 작품이다. 바꿀 것이 없다.")
 if private or was:
     master()
-if private and not was and there and re.search(r"^script:", (ROOT / a.slug / "index.md").read_text(), re.M):
-    sys.exit("스크립트가 그리는 그림은 비공개로 돌릴 수 없다.")
+if private and not was and there and re.search(r"^script: marbles\.js$", (ROOT / a.slug / "index.md").read_text(), re.M):
+    sys.exit("단추가 달린 틀로 나오는 그림(marbles.js)은 비공개로 돌릴 수 없다. 잠긴 작품 쪽에는 그 틀이 없다.")
 
 out = arrange(a.slug, private, was)
 where = f"_private/{a.slug}" if private else a.slug

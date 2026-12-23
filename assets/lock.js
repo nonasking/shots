@@ -94,9 +94,10 @@
 
   function show(meta, key) {
     var t = meta[d.lang] || meta.ko, fig = box.querySelector('.work'), ar = '--ar: ' + (meta.w / meta.h).toFixed(4);
-    var wait = [url(key, 'image.webp', 'image/webp')];
-    if (meta.video) wait.push(url(key, 'video.mp4', 'video/mp4'));
-    else if (meta.dark) wait.push(url(key, 'image-dark.webp', 'image/webp'));
+    // 스크립트가 그리는 그림은 멈춘 그림을 받지 않는다. 스크립트만 풀어서 돌린다.
+    var wait = [meta.script ? url(key, meta.script, 'text/javascript') : url(key, 'image.webp', 'image/webp')];
+    if (meta.video && !meta.script) wait.push(url(key, 'video.mp4', 'video/mp4'));
+    else if (meta.dark && !meta.script) wait.push(url(key, 'image-dark.webp', 'image/webp'));
     return Promise.all(wait).then(function (u) {
       document.title = t.title + ' · shots';
       box.querySelector('h1').textContent = t.title;
@@ -106,7 +107,17 @@
         made.querySelector('em').textContent = t.made;
         made.hidden = false;
       }
-      if (meta.video) {
+      var run = null;
+      if (meta.script) {
+        // 스크립트가 그리는 그림. 공개 작품과 같은 틀이다: 스크립트 이름(cube.js 면 cube)이 틀의 이름이 되고, 스크립트가 그 틀의 canvas 를 찾아 그린다.
+        var c = document.createElement('canvas');
+        c.setAttribute('role', 'img'); c.width = meta.w; c.height = meta.h; c.style.cssText = ar;
+        c.setAttribute('aria-label', t.alt);
+        fig.classList.add('drawn', meta.script.split('.')[0]);
+        fig.appendChild(c);
+        run = document.createElement('script');
+        run.src = u[0];
+      } else if (meta.video) {
         // 움직이는 그림. 공개 작품과 같게: 소리 없이 되풀이하고, 누르면 멈추고 다시 누르면 움직인다.
         var v = document.createElement('video');
         v.src = u[1]; v.poster = u[0]; v.width = meta.w; v.height = meta.h; v.style.cssText = ar;
@@ -148,6 +159,7 @@
         }
       }
       fig.hidden = false;
+      if (run) document.body.appendChild(run);   // 틀이 화면에 나온 뒤에 돌린다. 그래야 스크립트가 틀의 크기를 잰다
       box.querySelector('.text').innerHTML = t.html;
       form.hidden = true;
       shut.hidden = false;
