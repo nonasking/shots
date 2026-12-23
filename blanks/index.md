@@ -1,6 +1,6 @@
 ---
 layout: blanks
-title: 습작
+title: blanks
 permalink: /blanks/
 lang: ko
 noindex: true

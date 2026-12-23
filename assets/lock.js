@@ -193,5 +193,9 @@
   shut.querySelector('button').addEventListener('click', function () { forget(); location.reload(); });
   // 열었던 적이 있는 브라우저면 묻지 않고 연다. 기억해 둔 열쇠가 더는 맞지 않으면(암호를 바꿨으면) 지우고 다시 묻는다.
   var had = saved();
-  if (had) tryOpen(new Promise(function (ok) { ok(bytes(had).buffer); }), false); else form.hidden = false;
+  if (had) tryOpen(new Promise(function (ok) { ok(bytes(had).buffer); }), false);
+  else {
+    form.hidden = false;
+    if (listing) field.focus(); // 습작은 암호 칸뿐이라, 들어오자마자 칠 수 있게 한다
+  }
 })();

@@ -12,12 +12,12 @@ layout: default
 {%- assign ko = false %}{% if page.lang == "ko" %}{% assign ko = true %}{% endif %}
 <div class="lock" data-base="{{ base | relative_url }}" data-salt="{{ site.data.lock.salt }}" data-rounds="{{ site.data.lock.rounds }}" data-check="{{ site.data.lock.check }}" data-v="{{ w.v }}" data-lang="{{ page.lang }}" data-wrong="{% if ko %}암호가 맞지 않습니다.{% else %}That password does not open it.{% endif %}" data-fail="{% if ko %}그림을 불러오지 못했습니다.{% else %}The picture could not be loaded.{% endif %}">
 <h1>{{ page.title }}</h1>
-<p><small><a href="https://github.com/nonasking">nonasking</a><span class="lock-when"></span>{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}<span class="lock-shut" hidden> · {% if ko %}<a href="{{ '/blanks/' | relative_url }}">습작</a>{% else %}<a href="{{ '/blanks/en/' | relative_url }}">Blanks</a>{% endif %} · <button type="button">{% if ko %}잠그기{% else %}Lock{% endif %}</button></span></small></p>
+<p><small><a href="https://github.com/nonasking">nonasking</a><span class="lock-when"></span>{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}<span class="lock-shut" hidden> · <a href="{% if ko %}{{ '/blanks/' | relative_url }}{% else %}{{ '/blanks/en/' | relative_url }}{% endif %}">blanks</a> · <button type="button">{% if ko %}잠그기{% else %}Lock{% endif %}</button></span></small></p>
 <p class="lock-made" hidden><small><em></em></small></p>
 {%- if ko %}
-{% include lock-form.html label="비공개 그림입니다. 암호를 넣으면 열립니다." off="비공개 그림입니다. 스크립트를 켜야 암호를 넣고 열 수 있습니다." %}
+{% include lock-form.html off="비공개 그림입니다. 스크립트를 켜야 암호를 넣고 열 수 있습니다." %}
 {%- else %}
-{% include lock-form.html label="This picture is private. Enter the password to open it." off="This picture is private. It needs scripts turned on to take the password and open." %}
+{% include lock-form.html off="This picture is private. It needs scripts turned on to take the password and open." %}
 {%- endif %}
 <figure class="work" hidden></figure>
 <div class="text"></div>

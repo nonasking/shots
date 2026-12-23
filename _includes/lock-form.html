@@ -1,7 +1,8 @@
-{%- comment -%} 암호를 넣는 자리. 비공개 그림의 작품 쪽과 「습작」 목록이 함께 쓴다. label은 암호 칸 위의 문장, off는 스크립트가 꺼진 화면에 보일 문장이다. 푸는 쪽은 lock.js다. {%- endcomment -%}
+{%- comment -%} 암호를 넣는 자리. 비공개 그림의 작품 쪽과 「습작」(blanks) 목록이 함께 쓴다. 안내 문장 없이 암호 칸과, 거기 붙은 여는 단추(열린 서류철 그림)뿐이다.
+off는 스크립트가 꺼진 화면에 보일 문장이다. 푸는 쪽은 lock.js다. {%- endcomment -%}
+{%- if page.lang == "ko" %}{% assign word = "암호" %}{% assign open = "열기" %}{% else %}{% assign word = "Password" %}{% assign open = "Open" %}{% endif %}
 <form hidden>
-  <p><label for="lock-key">{{ include.label }}</label></p>
-  <p><input id="lock-key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required> <button type="submit">{% if page.lang == "ko" %}열기{% else %}Open{% endif %}</button></p>
+  <p class="lock-row"><input id="lock-key" type="password" aria-label="{{ word }}" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button type="submit" aria-label="{{ open }}" title="{{ open }}">{% include lock-icon.html %}</button></p>
   <p><small><label><input type="checkbox"> {% if page.lang == "ko" %}이 기기에서 기억하기{% else %}Remember on this device{% endif %}</label></small></p>
   <p class="lock-msg" role="status"></p>
 </form>

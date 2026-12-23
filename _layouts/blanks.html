@@ -1,7 +1,7 @@
 ---
 layout: default
 ---
-{%- comment -%} 습작: 비공개 그림을 모아 보는 곳. 쪽에는 주소와 암호문뿐이고, 암호를 넣으면 lock.js가 작품마다 제목과 목록용 그림을 풀어 첫 화면과 같은 모양으로 늘어놓는다.
+{%- comment -%} 습작: 비공개 그림을 모아 보는 곳. 쪽의 제목은 한국어판도 영문판도 blanks다(shots처럼 소문자). 쪽에는 주소와 암호문뿐이고, 암호를 넣으면 lock.js가 작품마다 제목과 목록용 그림을 풀어 첫 화면과 같은 모양으로 늘어놓는다.
 한 번 넣으면 그 탭에서는 작품 쪽도 묻지 않고 열린다. 열쇠 하나로 전부 잠겨 있고, 소금과 확인값은 add.py가 _data/lock.yml에 적는다. {%- endcomment -%}
 {%- assign ko = false %}{% if page.lang == "ko" %}{% assign ko = true %}{% endif %}
 {%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | where: "private", true %}
@@ -11,9 +11,9 @@ layout: default
 <p><small>{% if ko %}<a href="./en/" lang="en">English version</a>{% else %}<a href="../" lang="ko">한국어판</a>{% endif %}<span class="lock-shut" hidden> · <button type="button">{% if ko %}잠그기{% else %}Lock{% endif %}</button></span></small></p>
 {%- if lock %}
 {%- if ko %}
-{% include lock-form.html label="암호를 넣으면 열립니다." off="스크립트를 켜야 암호를 넣고 열 수 있습니다." %}
+{% include lock-form.html off="스크립트를 켜야 암호를 넣고 열 수 있습니다." %}
 {%- else %}
-{% include lock-form.html label="Enter the password to open." off="This needs scripts turned on to take the password and open." %}
+{% include lock-form.html off="This needs scripts turned on to take the password and open." %}
 {%- endif %}
 <ul class="gallery" hidden></ul>
 <p class="lock-none" hidden></p>

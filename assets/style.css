@@ -260,6 +260,9 @@ html:lang(ko) .work.marbles { max-width: 42.2rem; }
 .lock form p { margin: 0.7em 0; }
 .lock form.busy { opacity: 0.55; cursor: progress; }
 
+/* 암호 칸과 여는 단추는 한 덩어리다: 칸 오른쪽에 단추가 붙고 테두리를 나눠 쓴다 */
+.lock-row { display: flex; width: min(100%, 18rem); }
+
 .lock input[type="password"],
 .lock form button {
   font: inherit;
@@ -267,14 +270,27 @@ html:lang(ko) .work.marbles { max-width: 42.2rem; }
   line-height: 1.4;
   padding: 0.38rem 0.7rem;
   border: 1px solid var(--muted);
-  border-radius: 3px;
   background: none;
   color: var(--ink);
 }
 
-.lock input[type="password"] { width: min(100%, 16rem); }
-.lock form button { cursor: pointer; }
-.lock form button:hover { border-color: var(--ink); }
+.lock input[type="password"] { flex: 1; min-width: 0; border-right: 0; border-radius: 3px 0 0 3px; }
+/* 칸과 단추가 붙어 있으니 초점 테두리는 바깥으로 벌리지 않고 칸의 테두리에 겹친다 */
+.lock-row input[type="password"]:focus-visible { outline-offset: -1px; }
+
+/* 여는 단추: 글자 없이 열린 서류철 그림 */
+.lock form button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.38rem 0.62rem;
+  border-radius: 0 3px 3px 0;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lock form button svg { width: 1.3em; height: 1.3em; }
+.lock form button:hover { color: var(--ink); }
 .lock input[type="checkbox"] { accent-color: var(--accent); margin: 0 0.3em 0 0; vertical-align: -0.08em; }
 .lock label { cursor: pointer; }
 .lock input:focus-visible,

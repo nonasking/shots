@@ -1,6 +1,6 @@
 ---
 layout: blanks
-title: Blanks
+title: blanks
 permalink: /blanks/en/
 lang: en
 noindex: true
