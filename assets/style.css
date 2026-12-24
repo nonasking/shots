@@ -152,6 +152,17 @@ body:has(#lang-en:checked) .list-ko { display: none; }
 .moving video { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .moving video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* 눈 단추가 붙은 움직이는 그림(「Flashback」). 틀을 그림 크기에 맞춰 단추를 그림의 오른쪽 위 구석에 둔다.
+   눈을 감은 동안에는 그림을 감추고 그 자리를 흰 바탕으로 비워 둔다(어두운 화면에서도 희다) */
+.work.veiled {
+  position: relative;
+  width: min(100%, calc(92vh * var(--ar)));
+  width: min(100%, calc(92svh * var(--ar)));
+}
+.veiled video { width: 100%; }
+.veiled[data-eye="shut"] { background: #fff; }
+.veiled[data-eye="shut"] video { visibility: hidden; }
+
 /* 스크립트가 그리는 그림(「구슬치기」). essays의 글에 걸린 것과 같게: 폭은 그 글의 본문 폭(한국어판 42.2rem, 영문판 38.2rem), 2:1.
    구슬 위에서 시작한 손가락만 구슬을 끌고, 나머지는 쪽을 넘긴다 */
 .work.marbles {
