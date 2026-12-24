@@ -152,17 +152,18 @@ body:has(#lang-en:checked) .list-ko { display: none; }
 .moving video { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .moving video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* 눈 단추가 붙은 움직이는 그림(「Flashback」). 틀을 그림 크기에 맞추고 두 그림을 겹쳐 둔다: 눈을 감았을 때의 그림(.blind, 흰 바탕에 물체만)과 떴을 때의 그림(.seen).
-   감은 동안에는 틀의 바탕도 희다(그림이 오기 전에도, 어두운 화면에서도). 눈 단추는 바탕 없이 그림 위에 바로 놓인다: 흰 바탕 위에서는 물체의 그늘 같은 잿빛, 그림 위에서는 현의 줄빛 같은 옅은 흰빛 */
+/* 눈 단추가 붙은 움직이는 그림(「Flashback」). 영상 하나(eye.mp4, 1120x1696)에 두 그림이 위아래로 들어 있다: 위 840줄이 눈을 감았을 때의 그림, 16줄의 띠, 아래 840줄이 떴을 때의 그림.
+   틀(.pane)은 그림 한 장의 크기이고 넘치는 쪽을 가린다. 눈을 뜨면 영상을 856줄(856/1696 = 50.4717%)만큼 올려 아래 그림을 보인다. 재생은 건드리지 않으므로 물체의 몸짓이 그대로 이어진다.
+   눈 단추는 바탕 없이 그림 위에 바로 놓인다: 흰 공간 위에서는 물체의 그늘 같은 잿빛, 그림 위에서는 현의 줄빛 같은 옅은 흰빛 */
 .work.veiled {
   position: relative;
   width: min(100%, calc(92vh * var(--ar)));
   width: min(100%, calc(92svh * var(--ar)));
 }
-.veiled video { width: 100%; }
-.veiled .blind { position: absolute; inset: 0; height: 100%; }
-.veiled[data-eye="shut"] { background: #fff; }
-.veiled[data-eye="shut"] .seen, .veiled[data-eye="open"] .blind { visibility: hidden; }
+.veiled .pane { overflow: hidden; aspect-ratio: var(--ar); background: #fff; }
+.veiled video { width: 100%; height: auto; }
+.veiled[data-eye="open"] video { transform: translateY(-50.4717%); }
+.veiled video:focus-visible { outline-offset: -2px; }
 .veiled .marbles-grid { background: none; color: rgba(255, 255, 255, 0.6); }
 .veiled .marbles-grid:hover { color: rgba(255, 255, 255, 0.92); }
 .veiled[data-eye="shut"] .marbles-grid { color: #9a9a9a; }
