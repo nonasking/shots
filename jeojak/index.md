@@ -8,7 +8,7 @@ year: 2026
 kind: 그림
 w: 1800
 h: 1200
-v: "44eebdad"
+v: "07233df4"
 dark: true
 script: jeojak.js
 note: ""

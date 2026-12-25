@@ -11,8 +11,9 @@
  * 제 크기가 되어 입을 벗어난 뒤에야 돌기 시작한다. 입은 카드가 얼굴에서 다 벗어날 때까지 벌린 채로 있는다.
  * 그동안 또 누르면 입을 다시 다물지 않고 벌린 채로 다음 카드를 뱉는다.
  *
- * 흑백이다. 바탕은 희고, 얼굴과 카드는 속까지 검다. 눈과 카드의 무늬는 흰색으로 뚫려 있다.
- * 스페이드와 클로버는 속을 채우고, 하트와 다이아몬드는 테두리만 그린다.
+ * 흑백이다. 바탕은 희고 얼굴은 속까지 검다. 눈은 흰색으로 뚫려 있다.
+ * 카드는 무늬의 색을 바탕으로 가른다. 검은 무늬(스페이드, 클로버)는 흰 카드에 검게,
+ * 붉은 무늬(하트, 다이아몬드)는 검은 카드에 희게 그린다. 무늬는 넷 모두 속을 채운다.
  * 무늬는 넷 가운데 바로 앞의 것을 뺀 셋에서 고른다. 그래서 누를 때마다 반드시 바뀐다.
  *
  * 쓰는 법:
@@ -48,6 +49,7 @@
   var CW = 0.75, CH = 1.05;   // 카드의 폭과 높이(5:7)
   var CR = Math.sqrt(CW * CW + CH * CH) / 2;   // 가운데에서 모서리까지
   var CORNER = 0.085;     // 카드 모서리의 둥글기
+  var RIM = 0.35;         // 흰 카드의 테. 선 굵기에 대한 비
   var PIP = 0.5;          // 무늬의 크기
 
   // ---- 움직임
@@ -241,13 +243,8 @@
       draw();
     }
 
-    function drawCard(card, R, lw) {
-      if (card.scale < 0.02) return;
-      var w = CW * R, h = CH * R, r = CORNER * R;
-      ctx.save();
-      ctx.translate(faceX() + card.x * R, groundY() + card.y * R);
-      ctx.rotate(card.th);
-      ctx.scale(card.scale, card.scale);
+    // 귀가 둥근 네모
+    function sheet(w, h, r) {
       ctx.beginPath();
       ctx.moveTo(-w / 2 + r, -h / 2);
       ctx.arcTo(w / 2, -h / 2, w / 2, h / 2, r);
@@ -255,25 +252,41 @@
       ctx.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r);
       ctx.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r);
       ctx.closePath();
+    }
+
+    function drawCard(card, R, lw) {
+      if (card.scale < 0.02) return;
+      var w = CW * R, h = CH * R, r = CORNER * R;
+      ctx.save();
+      ctx.translate(faceX() + card.x * R, groundY() + card.y * R);
+      ctx.rotate(card.th);
+      ctx.scale(card.scale, card.scale);
+      // 검은 무늬는 흰 카드에, 붉은 무늬는 검은 카드에. 무늬가 아니라 카드의 바탕으로 가른다
+      var white = card.suit === "spade" || card.suit === "club";
+      sheet(w, h, r);
       ctx.fillStyle = ink;
       ctx.fill();
-      // 테두리는 바탕색이다. 흰 바탕에서는 보이지 않고, 얼굴이나 다른 카드와 겹칠 때 둘을 갈라 준다
+      // 맨 바깥 테두리는 바탕색이다. 흰 바탕에서는 보이지 않고, 얼굴이나 다른 카드와 겹칠 때 둘을 갈라 준다
       ctx.strokeStyle = paper;
       ctx.lineWidth = lw;
       ctx.stroke();
+      // 흰 카드는 검은 카드에서 가는 테만 남기고 속을 비운 것이다. 그래서 두 카드의 크기가 같다
+      // 테는 카드가 어디까지인지만 알려 주면 되므로 다른 선보다 훨씬 가늘다
+      if (white) {
+        var d = lw / 2 + Math.max(1, lw * RIM);
+        sheet(w - d * 2, h - d * 2, Math.max(0, r - d));
+        ctx.fillStyle = paper;
+        ctx.fill();
+      }
 
       var p = PIP * R;
       ctx.scale(p, p);
-      ctx.fillStyle = paper;
+      ctx.fillStyle = white ? ink : paper;
       if (card.suit === "spade") spade(ctx);
       else if (card.suit === "club") club(ctx);
       else {
-        // 붉은 무늬는 테두리만. 선의 바깥쪽 끝이 속을 채운 무늬와 같은 크기가 되게 안으로 들인다
-        var pw = lw * 0.8 / p, k = 1 - pw;
-        ctx.scale(k, k);
-        ctx.lineWidth = pw / k;
         if (card.suit === "heart") heart(ctx); else diamond(ctx);
-        ctx.stroke();
+        ctx.fill();
       }
       ctx.restore();
     }
