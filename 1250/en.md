@@ -1,6 +1,6 @@
 ---
 layout: work
-title: "-"
+title: "Ten to One"
 permalink: /1250/en/
 lang: en
 note: ""
