@@ -75,11 +75,6 @@
           inner.appendChild(s); inner.appendChild(img);
         }
         a.appendChild(inner); li.appendChild(a);
-        if (t.note) {
-          var small = document.createElement('small');
-          small.textContent = t.note;
-          li.appendChild(small);
-        }
         ul.appendChild(li);
       });
       if (all.length < works.length || !works.length) {
@@ -160,6 +155,11 @@
       }
       fig.hidden = false;
       if (run) document.body.appendChild(run);   // 틀이 화면에 나온 뒤에 돌린다. 그래야 스크립트가 틀의 크기를 잰다
+      if (t.note) {
+        var note = box.querySelector('.note');
+        note.querySelector('small').textContent = t.note;
+        note.hidden = false;
+      }
       box.querySelector('.text').innerHTML = t.html;
       form.hidden = true;
       shut.hidden = false;

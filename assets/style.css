@@ -99,10 +99,12 @@ body:has(#lang-en:checked) .list-ko { display: none; }
 
 .gallery a { display: block; }
 .gallery img { width: 100%; }
-.gallery small { display: block; margin-top: 0.45rem; line-height: 1.55; }
 
 /* 작품: 본문 폭과 화면 높이 가운데 먼저 닿는 쪽에 맞춘다 */
 .work { margin: 2rem 0 2.2rem; }
+
+/* 노트: 그림 바로 아래에 붙는 한 문장 */
+.note { margin: -1.4rem 0 2.2rem; max-width: 45rem; line-height: 1.55; }
 
 .work img,
 .work video {
