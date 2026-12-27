@@ -4,6 +4,6 @@ title: "화점(Hwajeom)"
 permalink: /hwajeom/en/
 lang: en
 note: ""
-alt: "On hanji paper with its mulberry fibers showing, a full white chrysanthemum fills the left of the picture, its petals round at the tips and yellow at the heart. A leafless stem slants down to the left from behind the flower and leaves the picture at the left edge. The insects are all seen from above, each with a dotted line marking the way it came. At the upper right a small bee, and below it an orange monarch butterfly, fly toward the flower. An ant has wound its way up from below to the tip of a petal, where its jaws have left a short hairline crack. On the ground at the left a long-haired pine caterpillar crawls toward the right."
+alt: "On hanji paper with its mulberry fibers showing, a full white chrysanthemum fills the left of the picture, its petals round at the tips and yellow at the heart. A leafless stem slants down to the left from behind the flower and leaves the picture at the left edge. The insects are all seen from above, each with a dotted line marking the way it came. At the upper right a small bee, and below it an orange monarch butterfly, fly toward the flower. An ant has wound its way up from below to the tip of a petal, where its jaws have left a short hairline crack. From the ground at the left a long-haired pine caterpillar bends its body upward and crawls toward the flower."
 made: "This picture was made from my sketch, refined together with an AI."
 ---
