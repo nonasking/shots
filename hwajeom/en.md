@@ -1,6 +1,6 @@
 ---
 layout: work
-title: "화점(Hwajeom)"
+title: "화점(Hwajeom, 花占/花店)"
 permalink: /hwajeom/en/
 lang: en
 note: ""
