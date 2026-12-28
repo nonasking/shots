@@ -2,6 +2,7 @@
  * 군것질: 검은 선이 한 쌍 있다. 두 손으로도, 끝이 갈라진 머리카락으로도, 나무로도 보인다.
  * 줄기 하나가 그림의 바닥에서 올라와 한 점에 닿고, 그 점에서 가지 다섯이 뻗는다.
  * 가지를 건드리면 건드린 곳이 갈라져 잔가지가 뻗어 나온다. 같은 곳을 여러 번 건드려
+ * 갈라져 나온 조각은 그 자리의 앞 조각보다 작다. 머리카락이나 손톱 거스러미를 뜯을 때처럼.
  * 그 자리의 강도가 다하면 더는 갈라지지 않고 붉은 과라나 열매가 맺힌다. 가는 끝은 한 번만
  * 건드려도 열매가 맺힌다. 열매를 건드리면 열매도 갈라져 흰 속살과 검은 씨가 드러난다.
  *
@@ -114,7 +115,7 @@
 
   var TWIG_RATIO = 0.6;   // 잔가지의 밑동 굵기. 갈라진 자리의 굵기에 대한 비
   var TWIG_THICK = [1.2, 10];   // 그래도 이 사이다
-  var TWIG_LONG = 125;    // 가지에서 갈라진 잔가지의 길이
+  var TWIG_LONG = 125;    // 가지에서 갈라진 잔가지의 길이. 그 자리에서 처음 갈라진 것이 이만큼이고, 뒤의 것은 남은 강도만큼 짧다
   var TWIG_FADE = 0.65;   // 잔가지에서 다시 갈라질 때마다 길이가 이만큼 준다
   var SPLIT = 10;         // 갈라져 나올 때 어미 가지와 벌어진 각(도)
   var SPREAD = [28, 44];  // 다 벌어진 각
@@ -599,8 +600,12 @@
     // 갈라져 잔가지가 뻗는다
     function sprout(b, s, side) {
       if (limbs.length >= LIMBS) return null;
-      var wp = width(b, s), w0 = clamp(TWIG_RATIO * wp, TWIG_THICK[0], TWIG_THICK[1]);
-      var L = TWIG_LONG * Math.pow(TWIG_FADE, b.gen) * lerp(0.8, 1.2, rnd());
+      // 뜯겨 나온 조각은 그 자리의 앞 조각보다 작다. 조각이 나갈 때마다 그 자리에 남은 것이 줄기 때문이다.
+      // 이번에 건드리기 전에 그 자리에 남아 있던 강도의 몫만큼, 굵기와 길이를 같은 비율로 줄인다
+      // (찢겨 나오는 띠는 꼭지각이 일정한 세모라서 길이가 폭에 비례한다). 강도는 가운데 줄의 양쪽을 합쳐 센다
+      var all = need(b, s), left = clamp((all - hurt(b, s) + 1) / all, 0, 1);
+      var wp = width(b, s), w0 = Math.max(TWIG_THICK[0], clamp(TWIG_RATIO * wp, TWIG_THICK[0], TWIG_THICK[1]) * left);
+      var L = TWIG_LONG * Math.pow(TWIG_FADE, b.gen) * left;
       var p = at(b, s), a0 = p.a + side * rad(SPLIT), a1 = p.a + side * rad(lerp(SPREAD[0], SPREAD[1], rnd()));
       var a2 = a1 * (1 - lerp(LIFT[0], LIFT[1], rnd()));
       // 어미 가지와 거의 나란히 갈라져 나와 벌어지고, 끝으로 가며 조금 선다
@@ -610,6 +615,7 @@
       }, w0);
       t.gen = b.gen + 1;
       t.onto = wp;
+      t.left = left;
       t.bore = Math.max(VESSEL.tip, caliber(b, s, side) * Math.min(1, w0 / wp));
       t.born = reduce ? -1e9 : clock;
       grade(t, hold(w0, wp), null);
