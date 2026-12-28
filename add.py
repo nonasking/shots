@@ -11,6 +11,8 @@
   ./add.py pogyeong --public                                         이미 올린 작품을 공개로 되돌린다
   ./add.py pogyeong                                                  비공개 작품의 글을 고친 뒤 다시 잠근다
   ./add.py --rekey                                                   암호를 바꾼 뒤 비공개 작품을 모두 다시 잠근다
+  ./add.py ~/dev/sketches/works/2026-12-28-접사 headshots --series   연작의 겉쪽을 만든다(목록에 걸리는 그림과, 연작에 든 작품이 늘어서는 쪽)
+  ./add.py ~/dev/sketches/works/2026-12-28-접사/늪.png rot --in headshots   연작에 든 작품을 올린다
 
 폴더를 주면 폴더 이름에서 날짜를 떼고 남은 이름과 같은 이름의 이미지를 완성본으로 본다.
 그 이름의 이미지가 없고 '이름-1.png', '이름-2.png'처럼 번호가 붙은 이미지가 있으면 여러 쪽으로 된 작품이다(작품 쪽에서 넘겨 본다).
@@ -88,6 +90,9 @@ def pick(src):
 def english(src):
     """sketches의 notes.md에 적힌 영문 제목. 없음이면 빈 글, 미정이거나 적히지 않았으면 None."""
     notes = (src if src.is_dir() else src.parent) / "notes.md"
+    # 연작 폴더에서 낱장을 직접 준 것(접사 폴더의 늪.png)이면 notes.md의 영문 제목은 연작의 것이지 이 그림의 것이 아니다.
+    if not src.is_dir() and re.match(r"\d{4}-\d{2}-\d{2}-(.+)", nfc(src.parent.name)) and nfc(src.stem) != re.match(r"\d{4}-\d{2}-\d{2}-(.+)", nfc(src.parent.name))[1]:
+        return None
     m = re.search(r"^- 영문 제목:[ \t]*(.*)$", nfc(notes.read_text()), re.M) if notes.exists() else None
     if not m or not m[1].strip() or m[1].startswith("미정"):
         return None
@@ -323,6 +328,8 @@ p.add_argument("--kind", choices=["그림", "사진"], default="그림")
 p.add_argument("--date", help="YYYY-MM-DD. 없으면 폴더 이름의 날짜, 그것도 없으면 오늘")
 p.add_argument("--full", action="store_true", help="원본 크기 그림(full.webp)도 싣는다. 작품 쪽의 그림을 누르면 열린다. 한 번 주면 index.md에 적혀서 다음부터는 안 줘도 된다")
 g = p.add_mutually_exclusive_group()
+p.add_argument("--series", action="store_true", help="연작의 겉쪽을 만든다. 목록에는 이 그림이 걸리고, 들어가면 그 연작에 든 작품이 늘어선다. 처음 만들 때만 준다")
+p.add_argument("--in", dest="within", metavar="SLUG", help="이 작품이 든 연작의 slug. 목록에는 작품 대신 연작의 겉쪽이 나오고, 작품은 그 안에서 보인다. 한 번 주면 index.md에 적혀서 다음부터는 안 줘도 된다")
 g.add_argument("--private", action="store_true", help="비공개로 올린다. 암호를 넣어야 보이고 목록에는 나오지 않는다. notes.md에 '- 게시: 비공개'가 적혀 있으면 안 줘도 된다. 한 번 비공개가 되면 다음부터는 안 줘도 된다")
 g.add_argument("--public", action="store_true", help="비공개 작품을 공개로 되돌린다")
 a = p.parse_args()
@@ -345,6 +352,11 @@ if len(a.names) not in (1, 2):
 a.slug, a.src = a.names[-1], Path(a.names[0]) if len(a.names) == 2 else None
 if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or a.slug in RESERVED:
     sys.exit(f"slug는 영문 소문자, 숫자, 붙임표만 쓴다. {', '.join(RESERVED)}는 쓸 수 없다.")
+
+if a.series and (a.private or a.within):
+    sys.exit("연작의 겉쪽(--series)은 비공개로 올리거나 다른 연작에 넣을 수 없다.")
+if a.within and not (ROOT / a.within / "index.md").exists():
+    sys.exit(f"연작이 없다: {a.within}/. 겉쪽부터 --series 로 만든다.")
 
 # 움직이기 전에 틀릴 수 있는 것부터 본다: 완성본, 공개 여부, 암호.
 src = a.src.expanduser() if a.src else None
@@ -425,6 +437,8 @@ if src:
             text = re.sub(r"^(v: .*)$", r"\1\ndark: true", text, count=1, flags=re.M)
         if full and not re.search(r"^full:", text, re.M):
             text = re.sub(r"^(v: .*)$", r"\1\nfull: true", text, count=1, flags=re.M)
+        if a.within and not re.search(r"^series:", text, re.M):
+            text = re.sub(r"^(v: .*)$", rf"\1\nseries: {a.within}", text, count=1, flags=re.M)
         page.write_text(text)
         en = out / "en.md"
         if title_en is not None and en.exists():
@@ -435,7 +449,7 @@ if src:
         day = a.date or day or f"{now:%Y-%m-%d}"
         q = lambda s: json.dumps(s, ensure_ascii=False)
         page.write_text(f"""---
-layout: work
+layout: {"series" if a.series else "work"}
 title: {q(title)}
 permalink: /{a.slug}/
 lang: ko
@@ -445,19 +459,19 @@ kind: {a.kind}
 w: {big.width}
 h: {big.height}
 v: "{v}"
-{pages + chr(10) if pages else ""}{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}{"full: true" + chr(10) if full else ""}note: ""
+{pages + chr(10) if pages else ""}{"video: true" + chr(10) if video else ""}{"dark: true" + chr(10) if dark else ""}{"full: true" + chr(10) if full else ""}{"series: " + a.within + chr(10) if a.within else ""}note: ""
 alt: ""
-{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE if a.kind == "그림" else "")}
+{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE if a.kind == "그림" and not a.series else "")}
 ---
 """)
         (out / "en.md").write_text(f"""---
-layout: work
+layout: {"series" if a.series else "work"}
 title: {q(title_en or title)}
 permalink: /{a.slug}/en/
 lang: en
 note: ""
 alt: ""
-{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE_EN if a.kind == "그림" else "")}
+{"alts: " + json.dumps([""] * len(ims)) + chr(10) if pages else ""}made: {q(MADE_EN if a.kind == "그림" and not a.series else "")}
 ---
 """)
         print(f"만들었다: {where}/index.md, en.md (alt에 그림 설명을 적고, made가 사실과 맞는지 볼 것)" + (" 쪽마다의 설명은 alts에 차례로 적는다." if pages else ""))

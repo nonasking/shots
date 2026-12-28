@@ -7,6 +7,13 @@ layout: default
 {%- assign w = site.pages | where: "url", base | first -%}
 {%- assign en_url = base | append: "en/" -%}
 {%- assign en = site.pages | where: "url", en_url | first -%}
+{%- comment -%} 연작에 든 작품(series)은 제목 아래에 그 연작으로 돌아가는 길이 나온다. {%- endcomment -%}
+{%- assign ser = nil -%}
+{%- if w.series -%}
+{%- assign ser_url = "/" | append: w.series | append: "/" -%}
+{%- if page.lang == "en" -%}{%- assign ser_en = ser_url | append: "en/" -%}{%- assign ser = site.pages | where: "url", ser_en | first -%}{%- endif -%}
+{%- unless ser -%}{%- assign ser = site.pages | where: "url", ser_url | first -%}{%- endunless -%}
+{%- endif -%}
 {%- if w.private %}
 {%- comment -%} 비공개 그림. 쪽에는 암호문만 있다. 암호를 넣으면 lock.js가 브라우저 안에서 풀어 제목, 날짜, 만든 방식, 그림, 노트, 글을 채운다. 「습작」(/blanks/)에서 이미 넣었으면 묻지 않는다. 열리고 나면 제목 아래에 습작으로 돌아가는 길이 나온다. 잠그는 쪽은 add.py다. {%- endcomment %}
 {%- assign ko = false %}{% if page.lang == "ko" %}{% assign ko = true %}{% endif %}
@@ -28,7 +35,7 @@ layout: default
 {%- else %}
 {%- capture img %}{{ base | append: 'image.webp' | relative_url }}?v={{ w.v }}{% endcapture -%}
 <h1>{{ page.title }}</h1>
-<p><small><a href="https://github.com/nonasking">nonasking</a> · {{ w.date | date: "%Y-%m" }}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
+<p><small><a href="https://github.com/nonasking">nonasking</a> · {{ w.date | date: "%Y-%m" }}{% if ser %} · <a href="{{ ser.url | relative_url }}">{{ ser.title }}</a>{% endif %}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
 {% if page.made and page.made != "" %}<p><small><em>{{ page.made }}</em></small></p>
 {% endif %}
 {%- capture ar %}--ar: {{ w.w | times: 1.0 | divided_by: w.h | round: 4 }}{% endcapture %}

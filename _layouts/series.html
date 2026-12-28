@@ -1,0 +1,34 @@
+---
+layout: default
+---
+{%- comment -%} 연작: 작품 몇 점을 한 이름으로 묶은 것. 첫 화면의 목록에는 연작의 겉그림 하나만 걸리고, 들어오면 이 쪽에 그 연작에 든 작품이 첫 화면과 같은 모양으로 늘어선다.
+작품의 index.md에 series: <연작의 slug> 가 적혀 있으면 그 연작에 든 것이다. 만든 차례대로 놓는다. 비공개 작품은 여기에도 나오지 않는다(「습작」에서 본다).
+영문판(en.md)에는 글만 있다. 날짜는 한국어판(index.md)에서 읽는다. {%- endcomment -%}
+{%- assign parts = page.url | split: "/" -%}
+{%- assign slug = parts[1] -%}
+{%- assign base = "/" | append: slug | append: "/" -%}
+{%- assign cover = site.pages | where: "url", base | first -%}
+{%- assign en_url = base | append: "en/" -%}
+{%- assign en = site.pages | where: "url", en_url | first -%}
+{%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | where: "series", slug | where_exp: "p", "p.private != true" | sort: "date" -%}
+<h1>{{ page.title }}</h1>
+<p><small><a href="https://github.com/nonasking">nonasking</a> · {{ cover.date | date: "%Y-%m" }}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
+<ul class="gallery">
+{%- for w in works %}
+  {%- assign p = w %}
+  {%- if page.lang == "en" %}
+    {%- assign w_en = w.url | append: "en/" %}
+    {%- assign p = site.pages | where: "url", w_en | first | default: w %}
+  {%- endif %}
+  <li style="--ar: {{ w.w | times: 1.0 | divided_by: w.h | round: 4 }}">
+    <a href="{{ p.url | relative_url }}">
+      {% if w.dark %}<picture><source srcset="{{ w.url | append: 'thumb-dark.webp' | relative_url }}?v={{ w.v }}" media="(prefers-color-scheme: dark)">{% endif -%}
+      <img src="{{ w.url | append: 'thumb.webp' | relative_url }}?v={{ w.v }}" width="{{ w.w }}" height="{{ w.h }}" alt="{{ p.title | escape }}: {{ p.alt | escape }}"{% if forloop.index > 12 %} loading="lazy"{% endif %}>
+      {%- if w.dark %}</picture>{% endif %}
+    </a>
+  </li>
+{%- endfor %}
+</ul>
+<div class="text">
+{{ content }}
+</div>
