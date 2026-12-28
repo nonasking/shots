@@ -2,7 +2,7 @@
 layout: default
 ---
 {%- comment -%} 연작: 작품 몇 점을 한 이름으로 묶은 것. 첫 화면의 목록에는 연작의 겉그림 하나만 걸리고, 들어오면 이 쪽에 그 연작에 든 작품이 첫 화면과 같은 모양으로 늘어선다.
-작품의 index.md에 series: <연작의 slug> 가 적혀 있으면 그 연작에 든 것이다. 날짜가 이른 것이 먼저 온다(첫 화면과 반대다). 비공개 작품은 여기에도 나오지 않는다(「습작」에서 본다).
+작품의 index.md에 series: <연작의 slug> 가 적혀 있으면 그 연작에 든 것이다. 날짜가 이른 것이 먼저 오고(첫 화면과 반대다), first: true 가 적힌 작품은 날짜와 상관없이 맨 앞에 온다. 비공개 작품은 여기에도 나오지 않는다(「습작」에서 본다).
 영문판(en.md)에는 글만 있다. 날짜는 한국어판(index.md)에서 읽는다. {%- endcomment -%}
 {%- assign parts = page.url | split: "/" -%}
 {%- assign slug = parts[1] -%}
@@ -10,7 +10,9 @@ layout: default
 {%- assign cover = site.pages | where: "url", base | first -%}
 {%- assign en_url = base | append: "en/" -%}
 {%- assign en = site.pages | where: "url", en_url | first -%}
-{%- assign works = site.pages | where: "layout", "work" | where: "lang", "ko" | where: "series", slug | where_exp: "p", "p.private != true" | sort: "date" -%}
+{%- assign dated = site.pages | where: "layout", "work" | where: "lang", "ko" | where: "series", slug | where_exp: "p", "p.private != true" | sort: "date" -%}
+{%- assign rest = dated | where_exp: "p", "p.first != true" -%}
+{%- assign works = dated | where: "first", true | concat: rest -%}
 <h1>{{ page.title }}</h1>
 <p><small><a href="https://github.com/nonasking">nonasking</a> · {{ cover.date | date: "%Y-%m" }}{% if page.lang == "en" %} · <a href="../" lang="ko">한국어판</a>{% elsif en %} · <a href="./en/" lang="en">English version</a>{% endif %}</small></p>
 <ul class="gallery">
