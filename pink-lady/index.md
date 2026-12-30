@@ -8,7 +8,7 @@ year: 2026
 kind: 그림
 w: 2400
 h: 1800
-v: "9fba1aaf"
+v: "a2355593"
 series: headshots
 last: true
 note: ""
