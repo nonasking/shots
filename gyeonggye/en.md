@@ -1,7 +1,8 @@
 ---
 layout: work
 title: "Private"
-permalink: /sight/en/
+permalink: /gyeonggye/en/
+redirect_from: "/sight/en/"
 lang: en
 private: true
 sitemap: false

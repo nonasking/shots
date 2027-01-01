@@ -1,9 +1,10 @@
 ---
 layout: work
 title: "비공개"
-permalink: /sight/
+permalink: /gyeonggye/
+redirect_from: "/sight/"
 lang: ko
 private: true
 sitemap: false
-v: "45b250f6"
+v: "7a2d8cb0"
 ---
