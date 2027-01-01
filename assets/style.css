@@ -24,7 +24,7 @@ html { background: var(--paper); }
 body {
   margin: 0;
   color: var(--ink);
-  font-family: "Source Serif 4", "Noto Serif KR", "Apple SD Gothic Neo", Georgia, serif;
+  font-family: "Source Serif 4", "Noto Serif KR", "Noto Serif JP", "Apple SD Gothic Neo", Georgia, serif;
   font-size: 1.0625rem;
   line-height: 1.72;
   overflow-wrap: break-word;

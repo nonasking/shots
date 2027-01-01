@@ -96,6 +96,13 @@
     return Promise.all(wait).then(function (u) {
       document.title = t.title + ' · shots';
       box.querySelector('h1').textContent = t.title;
+      // 제목에 한자가 있으면 같은 도안의 일본어판 글꼴도 부른다. Noto Serif KR 에 없는 드문 한자가 다른 글꼴로 나오지 않게 한다.
+      if (/[\u3400-\u9fff]/.test(t.title)) {
+        var face = document.createElement('link');
+        face.rel = 'stylesheet';
+        face.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&display=swap';
+        document.head.appendChild(face);
+      }
       box.querySelector('.lock-when').textContent = ' · ' + meta.when;
       if (t.made) {
         var made = box.querySelector('.lock-made');
