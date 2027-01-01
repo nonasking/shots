@@ -1,10 +1,19 @@
 ---
 layout: work
-title: "비공개"
+title: "睘界(경계)"
 permalink: /gyeonggye/
-redirect_from: "/sight/"
+redirect_from: /sight/
 lang: ko
-private: true
-sitemap: false
-v: "7a2d8cb0"
+date: 2026-12-31 23:16:27 +0900
+year: 2026
+kind: 그림
+w: 2100
+h: 1800
+v: "3cd53a33"
+dark: true
+script: sight.js
+hanja: true
+note: ""
+alt: "가운데가 겹친 두 원 안에 화장실 표지의 남자 둘이 잿빛으로 조금 겹쳐 서 있고, 겹친 곳만 진하다. 두 눈에 따로 맺힌 상이다. 두 손가락을 벌리거나 오므리면(마우스로는 위아래로 끌면) 다가오거나 멀어지며 두 상이 하나로 겹치거나 둘로 갈라진다. 옆으로 쓸면 장면이 넘어가 오른눈의 상이 숯이 된 나무 토막으로 바뀐다. 셋째 장면에서는 오른쪽 원 위의 손잡이를 뽑아 렌즈를 빼면 나무가 다시 사람이 되고, 넷째 장면에서는 두 눈이 모두 나무를 본다"
+made: "이 그림은 내 스케치를 재료로 AI와 함께 다듬어 만들었다."
 ---
