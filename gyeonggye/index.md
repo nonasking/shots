@@ -5,11 +5,11 @@ permalink: /gyeonggye/
 redirect_from: /sight/
 lang: ko
 date: 2026-12-31 23:16:27 +0900
-year: 2026
+year: 2027
 kind: 그림
 w: 2100
 h: 1800
-v: "3cd53a33"
+v: "cb9ca3e7"
 dark: true
 script: sight.js
 hanja: true
