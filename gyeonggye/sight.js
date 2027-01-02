@@ -5,6 +5,7 @@
  * 갈라진 상은 저마다 절반의 진하기이고, 겹친 자리에서만 온전히 진해진다.
  * 처음에는 두 상이 조금 겹쳐 있다. 눈이 맞춰진 곳보다 대상이 조금 멀리 있는 것이고, 조금만 당기면 하나가 된다.
  * 끝까지 당긴 곳이 바로 하나가 되는 곳이다. 그보다 가까이는 오지 않는다.
+ * 나무의 오른쪽 가운데 틈 하나만 붉다. 불티가 그만큼만 남아 있다. 이것만은 상이 갈라져도 옅어지지 않는다.
  *
  * 틀은 두 원이다. 원 하나가 한 눈의 시야고, 가운데에서 겹친 곳이 두 눈이 함께 보는 자리다.
  * 왼눈의 상은 왼쪽 원 안에서만, 오른눈의 상은 오른쪽 원 안에서만 보인다.
@@ -142,6 +143,7 @@
   var LOG_R = 0.1;      // 토막의 반지름
   var CROWN = -HEAD;    // 꼭대기. 사람의 정수리와 같은 높이
   var LOOK = 0.35;      // 눈이 맞춰진 거리에서 발치를 내려다보는 정도. 밑동의 둥근 테가 이만큼 처진다
+  var EMBER = "#d9301a"; // 불티의 색. 그림에서 먹색이 아닌 것은 이것 하나다
   var LOG_TURN = 0.4;   // 토막이 눈마다 돌아가 보이는 정도. PHI 에 대한 비
 
   function mulberry(a) {
@@ -173,7 +175,13 @@
     // 밑동도 매끈하게 잘린 끝이 아니라 부러진 끝이다. 높낮이는 꼭대기와 따로 정한다
     var foot = [];
     for (i = 0; i < 18; i++) foot.push(between(0, 0.03) + (rnd() < 0.2 ? 0.02 : 0));
-    return { slits: slits, jag: jag, foot: foot };
+    // 불티가 남은 틈 하나. 앞에서 볼 때 오른쪽에 있고 높이의 한가운데에 가장 가까운 틈이다
+    var ember = -1, best = 1;
+    for (i = 0; i < slits.length; i++) {
+      var th = slits[i].th % TAU, mid = Math.abs((slits[i].t0 + slits[i].t1) / 2 - 0.5);
+      if (Math.sin(th) > 0.4 && Math.cos(th) > 0.5 && mid < best) { best = mid; ember = i; }
+    }
+    return { slits: slits, jag: jag, foot: foot, ember: ember };
   })();
 
   // 토막은 반듯한 기둥이 아니다. 높이에 따라, 두른 자리에 따라 굵기가 조금씩 다르다
@@ -186,7 +194,8 @@
   }
   function wrap(a) { a = a % (Math.PI * 2); return a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a; }
 
-  function tree(c, x, size, eye, k) {
+  // glow 가 참이면 나무는 그리지 않고 불티가 남은 틈만 붉게 그린다
+  function tree(c, x, size, eye, k, glow) {
     var turn = LOG_TURN * PHI * size / SIZE.one * -eye;   // 이 눈에 토막이 돌아가 보이는 각
     var y0 = HORIZON + CROWN * size, tall = (FOOT - CROWN) * size;
     var look = LOOK * size / SIZE.one;
@@ -204,16 +213,18 @@
     for (j = 0; j <= 90; j++) { th = HALF - Math.PI * j / 90; c.lineTo(X(th, 1), Y(th, 1) - jag(th - turn, LOG.foot) * size); }   // 밑동은 바닥에서 위로 패인다
     for (j = 23; j >= 1; j--) c.lineTo(X(-HALF, j / 24), Y(-HALF, j / 24));
     c.closePath();
-    c.fill();
+    if (!glow) c.fill();
     c.clip();
-    c.globalCompositeOperation = "destination-out";
-    for (i = 0; i < LOG.slits.length; i++) {
+    if (!glow) c.globalCompositeOperation = "destination-out";
+    for (i = glow ? LOG.ember : 0; i < LOG.slits.length; i++) {
       var q = LOG.slits[i], L = [], Rt = [];
-      th = wrap(q.th + turn);
+      // 불티가 남은 틈은 눈을 따라 돌지 않는다. 두 눈의 상에서 같은 자리에 있어야 두 상이 겹칠 때 불티도 하나가 된다
+      th = wrap(i === LOG.ember ? q.th : q.th + turn);
       if (Math.cos(th) < 0.12) continue;
       w = LOG_R * size * q.wide * Math.cos(th);       // 화면에서 가장 벌어진 폭
       a = 1;
-      if (w < fine) { a = Math.sqrt(w / fine); w = fine; }
+      if (i === LOG.ember) w = Math.max(w, 1.5 * fine);   // 불티는 멀어져도 옅어지지 않는다
+      else if (w < fine) { a = Math.sqrt(w / fine); w = fine; }
       w = w / (LOG_R * size * Math.cos(th));
       for (j = 0; j <= 8; j++) {
         s = j / 8; t = q.t0 + (q.t1 - q.t0) * s;
@@ -228,13 +239,18 @@
       for (j = 2; j < L.length; j += 2) c.lineTo(L[j], L[j + 1]);
       for (j = Rt.length - 2; j >= 0; j -= 2) c.lineTo(Rt[j], Rt[j + 1]);
       c.closePath();
-      c.globalAlpha = a;
+      if (glow) {                                     // 불티만 그리는 때: 그 틈을 붉게 채운다
+        c.fillStyle = EMBER;
+        c.fill();
+        break;
+      }
+      c.globalAlpha = i === LOG.ember ? 1 : a;
       c.fill();
     }
     c.restore();
   }
 
-  var DRAW = { person: person, tree: tree };
+  var DRAW = { person: function (c, x, size, eye, k, glow) { if (!glow) person(c, x, size, eye); }, tree: tree };
 
   function setup(fig) {
     var canvas = fig.querySelector("canvas");
@@ -287,18 +303,19 @@
     function tabAt(o) { return { x: o.x, y: o.y - o.r - TAB.h / 2 }; }
 
     // 한 장면에서 한 눈이 보는 것
-    function drawScene(c, eye, index, dx) {
+    function drawScene(c, eye, index, dx, glow) {
       var kind = SCENES[index][eye < 0 ? 0 : 1];
       var x = CX + eye * sep(size) / 2 + dx;
       var k = cw / W;
-      if (index !== LENS || eye < 0) { DRAW[kind](c, x, size, eye, k); return; }
+      if (index !== LENS || eye < 0) { DRAW[kind](c, x, size, eye, k, glow); return; }
       // 셋째 장면의 오른눈: 렌즈에 덮인 곳에는 나무가, 렌즈가 비킨 곳에는 사람이 보인다
       var f = field(1), d = Math.sqrt((lens.x - f.x) * (lens.x - f.x) + (lens.y - f.y) * (lens.y - f.y));
-      if (d + f.r <= lens.r + 0.01) { tree(c, x, size, eye, k); return; }    // 시야를 다 덮었다
-      if (d >= f.r + lens.r) { person(c, x, size, eye); return; }     // 시야에서 다 비켰다
+      if (d + f.r <= lens.r + 0.01) { tree(c, x, size, eye, k, glow); return; }    // 시야를 다 덮었다
+      if (d >= f.r + lens.r) { if (!glow) person(c, x, size, eye); return; }     // 시야에서 다 비켰다
       c.save(); c.beginPath(); circle(c, lens); c.clip();
-      tree(c, x, size, eye, k);
+      tree(c, x, size, eye, k, glow);
       c.restore();
+      if (glow) return;
       c.save(); c.beginPath(); c.rect(0, 0, W, H); circle(c, lens); c.clip("evenodd");
       person(c, x, size, eye);
       c.restore();
@@ -313,8 +330,8 @@
       return 0;
     }
 
-    function draw() {
-      if (!cw) return;
+    // 두 눈의 상을 제 캔버스에 그린다. glow 가 참이면 불티만 그린다
+    function paint(glow) {
       var k = cw / W, n = SCENES.length, e, c;
       for (e = 0; e < 2; e++) {
         c = ectx[e];
@@ -324,11 +341,17 @@
         c.save();
         c.beginPath(); circle(c, field(eye)); c.clip();
         c.strokeStyle = ink; c.fillStyle = ink; c.lineCap = "round"; c.lineJoin = "round";
-        drawScene(c, eye, scene, -slide * SPAN);
-        if (slide > 0) drawScene(c, eye, (scene + 1) % n, (1 - slide) * SPAN);
-        if (slide < 0) drawScene(c, eye, (scene + n - 1) % n, (-1 - slide) * SPAN);
+        drawScene(c, eye, scene, -slide * SPAN, glow);
+        if (slide > 0) drawScene(c, eye, (scene + 1) % n, (1 - slide) * SPAN, glow);
+        if (slide < 0) drawScene(c, eye, (scene + n - 1) % n, (-1 - slide) * SPAN, glow);
         c.restore();
       }
+    }
+
+    function draw() {
+      if (!cw) return;
+      var k = cw / W;
+      paint(false);
 
       ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
       ctx.clearRect(0, 0, W, H);
@@ -364,6 +387,10 @@
       ctx.drawImage(eyes[1], 0, 0);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
+      // 불티는 절반으로 옅어지지 않는다. 어느 눈의 상에서든 온전한 붉은색으로, 다른 것들의 위에 얹는다
+      paint(true);
+      ctx.drawImage(eyes[0], 0, 0);
+      ctx.drawImage(eyes[1], 0, 0);
     }
 
     // ---- 움직임
